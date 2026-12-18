@@ -19,7 +19,7 @@ loganalyzer = "loganalyzer.cli:main"
 include = ["loganalyzer*"]
 
 [tool.setuptools.package-data]
-loganalyzer = ["static/*.html"]
+loganalyzer = ["static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

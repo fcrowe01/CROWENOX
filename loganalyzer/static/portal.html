@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CROWENOX // Cyber Security Portal</title>
+<meta name="color-scheme" content="dark">
+<style>
+:root {
+  --bg: #040408;
+  --bg-elev: #090912;
+  --panel: #0b0b14;
+  --panel-2: #111120;
+  --line: #1e1b33;
+  --line-bright: rgba(168, 85, 247, 0.45);
+  --text: #f3f1ff;
+  --muted: #8b85a8;
+  --v1: #8b5cf6;
+  --v2: #a855f7;
+  --v3: #c084fc;
+  --white: #ffffff;
+  --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, "SF Mono", Menlo, "Courier New", monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); }
+body {
+  font: 14px/1.6 var(--mono);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  background:
+    linear-gradient(rgba(139, 92, 246, 0.045) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgba(139, 92, 246, 0.045) 1px, transparent 1px) 0 0 / 44px 44px,
+    radial-gradient(900px 520px at 78% 8%, rgba(139, 92, 246, 0.2), transparent 62%),
+    radial-gradient(760px 460px at 12% 88%, rgba(168, 85, 247, 0.14), transparent 60%),
+    var(--bg);
+}
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px);
+  opacity: 0.35;
+}
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--v3); outline-offset: 3px; }
+
+/* ---------- header ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 32px;
+  background: rgba(4, 4, 8, 0.86);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.logo-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid rgba(192, 132, 252, 0.4);
+  background: #000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  box-shadow: 0 0 18px rgba(139, 92, 246, 0.35);
+  flex: none;
+}
+.logo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.logo-fallback {
+  width: 28px;
+  height: 28px;
+  display: none;
+}
+.logo-box.fallback img { display: none; }
+.logo-box.fallback .logo-fallback { display: block; }
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+.brand-name {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.26em;
+  color: var(--white);
+  text-shadow: 0 0 14px rgba(168, 85, 247, 0.55);
+}
+.brand-sub {
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: var(--v3);
+  margin-top: 3px;
+}
+.sys {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(168, 85, 247, 0.4);
+  background: rgba(139, 92, 246, 0.1);
+  color: var(--white);
+  font-weight: 700;
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--v3);
+  box-shadow: 0 0 10px var(--v2), 0 0 18px var(--v1);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.85); }
+}
+#clock {
+  color: var(--v3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- hero ---------- */
+.hero {
+  position: relative;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 84px 32px 72px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: 48px;
+  align-items: center;
+}
+.watermark {
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(68px, 14vw, 180px);
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(192, 132, 252, 0.08);
+  user-select: none;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 0;
+}
+.hero-copy {
+  position: relative;
+  z-index: 1;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border: 1px solid rgba(168, 85, 247, 0.35);
+  border-radius: 4px;
+  background: rgba(139, 92, 246, 0.08);
+  color: var(--v3);
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  margin-bottom: 22px;
+}
+.eyebrow::before {
+  content: ">_";
+  color: var(--white);
+  font-weight: 700;
+}
+.hero h1 {
+  margin: 0;
+  font-size: clamp(36px, 5.4vw, 64px);
+  line-height: 1.04;
+  letter-spacing: 0.06em;
+  font-weight: 900;
+  color: var(--white);
+  text-transform: uppercase;
+}
+.hero h1 .accent {
+  display: block;
+  background: linear-gradient(90deg, var(--v1), var(--v2), var(--v3));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 22px rgba(139, 92, 246, 0.45));
+}
+.hero p {
+  margin: 22px 0 34px;
+  max-width: 58ch;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.75;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 28px;
+  border-radius: 6px;
+  border: 1px solid var(--v3);
+  background: linear-gradient(135deg, var(--v1), var(--v2));
+  color: var(--white);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  box-shadow: 0 0 28px rgba(139, 92, 246, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 40px rgba(168, 85, 247, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  filter: brightness(1.08);
+}
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 22px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: rgba(11, 11, 20, 0.8);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  transition: border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+.btn-ghost:hover {
+  border-color: var(--v2);
+  color: var(--white);
+  box-shadow: 0 0 20px rgba(139, 92, 246, 0.25);
+}
+.hero-meta {
+  margin-top: 34px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(139, 92, 246, 0.18);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.hero-meta b {
+  color: var(--white);
+  display: block;
+  font-size: 15px;
+  margin-top: 4px;
+  letter-spacing: 0.08em;
+}
+
+/* ---------- hero visual ---------- */
+.hero-visual {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+}
+.emblem-frame {
+  position: relative;
+  width: min(360px, 100%);
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  border: 1px solid rgba(168, 85, 247, 0.35);
+  background:
+    radial-gradient(circle at 50% 45%, rgba(139, 92, 246, 0.26), rgba(4, 4, 8, 0.96) 70%);
+  box-shadow:
+    0 0 60px rgba(139, 92, 246, 0.22),
+    inset 0 0 40px rgba(168, 85, 247, 0.12);
+  display: grid;
+  place-items: center;
+  padding: 28px;
+  overflow: hidden;
+  animation: float 6s ease-in-out infinite;
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.emblem-frame::before,
+.emblem-frame::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px dashed rgba(192, 132, 252, 0.22);
+  border-radius: 10px;
+  pointer-events: none;
+}
+.emblem-frame::after {
+  inset: -40%;
+  border: 0;
+  background: conic-gradient(from 0deg, transparent 0 320deg, rgba(192, 132, 252, 0.25) 360deg);
+  animation: spin 12s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.emblem-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  background: rgba(4, 4, 8, 0.9);
+  border: 1px solid rgba(168, 85, 247, 0.28);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px;
+}
+.emblem-inner img {
+  width: 78%;
+  max-height: 72%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 22px rgba(168, 85, 247, 0.45));
+}
+.emblem-tag {
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  color: var(--v3);
+  text-transform: uppercase;
+}
+
+/* ---------- tools section ---------- */
+.section {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 24px 32px 84px;
+}
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.section-head h2 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--white);
+}
+.section-head h2::before {
+  content: "▍";
+  color: var(--v2);
+  margin-right: 10px;
+  text-shadow: 0 0 12px var(--v1);
+}
+.section-head span {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+.tool-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 26px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  overflow: hidden;
+}
+.tool-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--v1), var(--v3), transparent);
+  opacity: 0.5;
+  transition: opacity 0.2s ease;
+}
+.tool-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--line-bright);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.6), 0 0 28px rgba(139, 92, 246, 0.22);
+}
+.tool-card:hover::before { opacity: 1; }
+.tool-card.active {
+  border-color: rgba(168, 85, 247, 0.45);
+  box-shadow: 0 0 24px rgba(139, 92, 246, 0.14);
+}
+.tool-card.soon { opacity: 0.84; }
+.tool-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tool-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  border: 1px solid rgba(168, 85, 247, 0.4);
+  background: rgba(139, 92, 246, 0.1);
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 14px rgba(139, 92, 246, 0.2);
+}
+.tool-icon svg {
+  width: 24px;
+  height: 24px;
+  stroke: var(--v3);
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px rgba(168, 85, 247, 0.65));
+}
+.badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+}
+.badge.live {
+  color: var(--v3);
+  background: rgba(139, 92, 246, 0.16);
+  box-shadow: 0 0 12px rgba(139, 92, 246, 0.25);
+}
+.badge.soon {
+  color: var(--muted);
+  background: rgba(139, 133, 168, 0.08);
+  border-color: var(--line);
+}
+.tool-card h3 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: 0.08em;
+  color: var(--white);
+}
+.tool-code {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--v3);
+  margin-top: -10px;
+}
+.tool-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  flex: 1;
+}
+.tool-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(30, 27, 51, 0.9);
+}
+.route-hint {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+.btn-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 6px;
+  border: 1px solid var(--v2);
+  background: rgba(139, 92, 246, 0.14);
+  color: var(--white);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+.btn-open:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--v1), var(--v2));
+  box-shadow: 0 0 20px rgba(168, 85, 247, 0.55);
+  transform: translateY(-1px);
+}
+.btn-open:disabled {
+  border-color: var(--line);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+/* ---------- footer ---------- */
+footer {
+  border-top: 1px solid var(--line);
+  background: rgba(4, 4, 8, 0.92);
+  padding: 24px 32px;
+}
+.footer-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+.footer-brand {
+  color: var(--white);
+  font-weight: 800;
+  letter-spacing: 0.24em;
+}
+.footer-brand span { color: var(--v3); font-weight: 400; }
+
+@media (max-width: 960px) {
+  .hero { grid-template-columns: 1fr; padding-top: 52px; }
+  .hero-visual { order: -1; }
+  .emblem-frame { width: 250px; }
+  .tools-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .topbar { padding: 12px 16px; }
+  .hero, .section { padding-left: 16px; padding-right: 16px; }
+  footer { padding: 20px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="/">
+    <div id="logo-box" class="logo-box">
+      <img src="/static/logo.png" alt="CROWENOX logo" onerror="document.getElementById('logo-box').classList.add('fallback')">
+      <svg class="logo-fallback" viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M10 12L26 28L10 52H22L32 36L42 52H54L38 28L54 12H42L32 24L22 12Z" fill="#ffffff"/>
+        <path d="M24 22L32 18L40 22L38 35L32 48L26 35Z" fill="#040408"/>
+        <polygon points="26,28 30,30 27,32" fill="#a855f7"/>
+        <polygon points="38,28 34,30 37,32" fill="#a855f7"/>
+        <polygon points="32,33 35,45 32,52 29,45" fill="#ffffff"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <span class="brand-name">CROWENOX</span>
+      <span class="brand-sub">CYBER OPERATIONS PORTAL</span>
+    </div>
+  </a>
+  <div class="sys">
+    <span class="status-pill"><span class="dot" aria-hidden="true"></span>ONLINE</span>
+    <span id="clock" aria-label="UTC time">--:--:-- UTC</span>
+  </div>
+</header>
+
+<main>
+  <section class="hero" aria-label="CROWENOX Hero">
+    <div class="watermark" aria-hidden="true">CROWENOX</div>
+    <div class="hero-copy">
+      <div class="eyebrow">DARKNET DEFENSE &amp; TELEMETRY SUITE</div>
+      <h1>SHADOW-GRADE<span class="accent">SECURITY TOOLKIT</span></h1>
+      <p>
+        Unified offensive and defensive security utilities engineered for rapid threat hunting,
+        intrusion forensics, and dark-sector infrastructure diagnostics — executed locally with zero external dependencies.
+      </p>
+      <div class="hero-actions">
+        <a class="btn-primary" href="#tools">EXPLORE TOOLS <span aria-hidden="true">&rarr;</span></a>
+        <a class="btn-ghost" href="/tools/log-analyzer">LAUNCH LOGANALYZER</a>
+      </div>
+      <div class="hero-meta">
+        <div>ACTIVE MODULES<b>01 / 04</b></div>
+        <div>RUNTIME<b>LOCAL IN-MEMORY</b></div>
+        <div>TELEMETRY<b>ZERO EXTERNAL CALLS</b></div>
+      </div>
+    </div>
+
+    <div class="hero-visual" aria-hidden="true">
+      <div class="emblem-frame">
+        <div class="emblem-inner">
+          <img src="/static/logo.png" alt="" onerror="this.style.display='none'">
+          <span class="emblem-tag">NODE // CROWENOX-01</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tools" class="section" aria-label="Security Tools">
+    <div class="section-head">
+      <h2>OPERATIONAL TOOLS</h2>
+      <span>SELECT A MODULE TO INITIALIZE</span>
+    </div>
+
+    <div class="tools-grid">
+      <article class="tool-card active">
+        <div class="tool-top">
+          <div class="tool-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 5h16v14H4z"/>
+              <path d="M8 9l3 3-3 3"/>
+              <path d="M13 15h4"/>
+            </svg>
+          </div>
+          <span class="badge live">ACTIVE</span>
+        </div>
+        <h3>SSH Log Analyzer</h3>
+        <div class="tool-code">MODULE // LOGANALYZER</div>
+        <p>
+          Ingest Linux <code>auth.log</code> files in memory to detect SSH brute-force campaigns,
+          correlate attacking IPs, inspect raw evidence lines, and triage high-severity incidents.
+        </p>
+        <div class="tool-foot">
+          <span class="route-hint">/tools/log-analyzer</span>
+          <a class="btn-open" href="/tools/log-analyzer">OPEN &rarr;</a>
+        </div>
+      </article>
+
+      <article class="tool-card soon">
+        <div class="tool-top">
+          <div class="tool-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9"/>
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>
+            </svg>
+          </div>
+          <span class="badge soon">COMING SOON</span>
+        </div>
+        <h3>Port Scanner</h3>
+        <div class="tool-code">MODULE // PORT-SCANNER</div>
+        <p>
+          High-speed TCP/UDP surface mapping and service fingerprinting for authorized network reconnaissance
+          and exposed port auditing.
+        </p>
+        <div class="tool-foot">
+          <span class="route-hint">/tools/port-scanner</span>
+          <button class="btn-open" type="button" disabled>OPEN</button>
+        </div>
+      </article>
+
+      <article class="tool-card soon">
+        <div class="tool-top">
+          <div class="tool-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/>
+              <path d="M9 12l2 2 4-4"/>
+            </svg>
+          </div>
+          <span class="badge soon">COMING SOON</span>
+        </div>
+        <h3>Hash Checker</h3>
+        <div class="tool-code">MODULE // HASH-CHECKER</div>
+        <p>
+          Verify file integrity across MD5, SHA-1, SHA-256, and SHA-512 digests and compare artifacts
+          against known threat indicators.
+        </p>
+        <div class="tool-foot">
+          <span class="route-hint">/tools/hash-checker</span>
+          <button class="btn-open" type="button" disabled>OPEN</button>
+        </div>
+      </article>
+
+      <article class="tool-card soon">
+        <div class="tool-top">
+          <div class="tool-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <rect x="5" y="11" width="14" height="10" rx="2"/>
+              <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+              <circle cx="12" cy="16" r="1"/>
+            </svg>
+          </div>
+          <span class="badge soon">COMING SOON</span>
+        </div>
+        <h3>Password Strength</h3>
+        <div class="tool-code">MODULE // PASS-AUDIT</div>
+        <p>
+          Evaluate credential entropy, crack-time resistance, and pattern weaknesses completely offline
+          without transmitting secrets.
+        </p>
+        <div class="tool-foot">
+          <span class="route-hint">/tools/password-strength</span>
+          <button class="btn-open" type="button" disabled>OPEN</button>
+        </div>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-brand">CROWENOX <span>// SECURITY SUITE</span></div>
+    <div>ALL OPERATIONS LOCAL &middot; ZERO EXTERNAL DEPENDENCIES</div>
+  </div>
+</footer>
+
+<script>
+(() => {
+  'use strict';
+  const clock = document.getElementById('clock');
+  const tick = () => {
+    clock.textContent = new Date().toISOString().slice(11, 19) + ' UTC';
+  };
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>

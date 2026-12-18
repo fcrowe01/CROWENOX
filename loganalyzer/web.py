@@ -1,10 +1,11 @@
-"""FastAPI web interface for loganalyzer (the CLI is unaffected)."""
+"""FastAPI web interface for CROWENOX Security Portal and loganalyzer (the CLI is unaffected)."""
 import os
 from pathlib import Path
 from typing import Annotated
 
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from loganalyzer.detectors.bruteforce import BruteForceDetector
 from loganalyzer.parsers.auth_log import AuthLogParser
@@ -14,21 +15,56 @@ MAX_UPLOAD_BYTES = 20 * 1024 * 1024  # 20 MiB
 RAW_PREVIEW_LINES = 500
 MAX_EVIDENCE_LINES = 100
 
-# Single-file UI uses inline CSS/JS, so inline is allowed; nothing external is.
+# Single-file UI uses inline CSS/JS and local /static assets; nothing external is allowed.
 _CSP = (
     "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
-    "connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    "connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 )
+_HTML_HEADERS = {
+    "Content-Security-Policy": _CSP,
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "no-store",
+}
 
-app = FastAPI(title="LogAnalyzer SOC", docs_url="/docs", redoc_url=None)
+app = FastAPI(title="CROWENOX Security Portal", docs_url="/docs", redoc_url=None)
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+def _html_page(filename: str) -> FileResponse:
+    return FileResponse(STATIC_DIR / filename, media_type="text/html", headers=_HTML_HEADERS)
 
 
 @app.get("/", include_in_schema=False)
-def index() -> FileResponse:
-    return FileResponse(
-        STATIC_DIR / "index.html",
-        media_type="text/html",
-        headers={"Content-Security-Policy": _CSP, "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"},
+def portal() -> FileResponse:
+    return _html_page("portal.html")
+
+
+@app.get("/tools/log-analyzer", include_in_schema=False)
+def log_analyzer() -> FileResponse:
+    return _html_page("index.html")
+
+
+@app.get("/tools/port-scanner")
+def port_scanner_placeholder() -> JSONResponse:
+    return JSONResponse(
+        {"tool": "port-scanner", "status": "coming_soon", "message": "Port Scanner is coming soon."},
+        status_code=501,
+    )
+
+
+@app.get("/tools/hash-checker")
+def hash_checker_placeholder() -> JSONResponse:
+    return JSONResponse(
+        {"tool": "hash-checker", "status": "coming_soon", "message": "Hash Checker is coming soon."},
+        status_code=501,
+    )
+
+
+@app.get("/tools/password-strength")
+def password_strength_placeholder() -> JSONResponse:
+    return JSONResponse(
+        {"tool": "password-strength", "status": "coming_soon", "message": "Password Strength is coming soon."},
+        status_code=501,
     )
 
 
