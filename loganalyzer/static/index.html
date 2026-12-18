@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOGANALYZER // SOC Console</title>
+<meta name="color-scheme" content="dark">
+<style>
+:root {
+  --bg: #05070a;
+  --panel: #0b1016;
+  --panel-2: #0f161e;
+  --line: #1a2631;
+  --text: #c9d6df;
+  --muted: #6b7f8f;
+  --green: #00ff9c;
+  --cyan: #00e5ff;
+  --red: #ff3860;
+  --amber: #ffb020;
+  --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, "SF Mono", Menlo, "Courier New", monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background:
+    linear-gradient(rgba(0,229,255,.035) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, rgba(0,229,255,.035) 1px, transparent 1px) 0 0 / 40px 40px,
+    radial-gradient(1200px 600px at 80% -10%, rgba(0,229,255,.08), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(0,255,156,.06), transparent 60%),
+    var(--bg);
+  color: var(--text);
+  font: 14px/1.5 var(--mono);
+  -webkit-font-smoothing: antialiased;
+}
+body::after { /* faint scanlines */
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px);
+  opacity: .35;
+}
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+/* ---------- top bar ---------- */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 14px 28px; border-bottom: 1px solid var(--line);
+  background: rgba(5,7,10,.85); backdrop-filter: blur(6px); position: sticky; top: 0; z-index: 10;
+}
+.brand { display: flex; align-items: center; gap: 12px; letter-spacing: .18em; font-weight: 700; }
+.brand .glyph {
+  width: 28px; height: 28px; border: 2px solid var(--green); border-radius: 6px; position: relative;
+  box-shadow: 0 0 12px rgba(0,255,156,.5), inset 0 0 8px rgba(0,255,156,.35);
+}
+.brand .glyph::before, .brand .glyph::after { content: ""; position: absolute; background: var(--green); }
+.brand .glyph::before { left: 5px; top: 8px; width: 12px; height: 2px; box-shadow: 0 6px 0 var(--green), 0 12px 0 var(--green); }
+.brand .glyph::after { right: 4px; top: 5px; width: 2px; height: 14px; }
+.brand b { color: var(--green); text-shadow: 0 0 10px rgba(0,255,156,.6); }
+.brand span { color: var(--muted); font-weight: 400; }
+.sys { display: flex; gap: 22px; align-items: center; color: var(--muted); font-size: 12px; letter-spacing: .08em; }
+.pill { display: inline-flex; align-items: center; gap: 8px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); animation: pulse 2s infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+#clock { color: var(--cyan); font-variant-numeric: tabular-nums; }
+
+/* ---------- layout ---------- */
+main { max-width: 1440px; margin: 0 auto; padding: 24px 28px 48px; display: grid; gap: 20px; }
+.panel {
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  border: 1px solid var(--line); border-radius: 10px; min-width: 0;
+}
+.panel > header {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 16px; border-bottom: 1px solid var(--line);
+}
+.panel h2 { margin: 0; font-size: 12px; letter-spacing: .2em; color: var(--cyan); font-weight: 700; text-transform: uppercase; }
+.panel h2::before { content: "▍"; color: var(--green); margin-right: 8px; }
+.muted { color: var(--muted); }
+
+/* ---------- metric cards ---------- */
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.card {
+  --accent: var(--cyan);
+  background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line);
+  border-top: 2px solid var(--accent); border-radius: 10px; padding: 16px 18px; transition: box-shadow .2s, transform .2s;
+}
+.card:hover { box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 25%, transparent); transform: translateY(-1px); }
+.card.green { --accent: var(--green); } .card.red { --accent: var(--red); } .card.amber { --accent: var(--amber); }
+.card .label { font-size: 11px; letter-spacing: .2em; color: var(--muted); text-transform: uppercase; }
+.card .value {
+  font-size: 38px; font-weight: 700; line-height: 1.15; margin-top: 6px; color: var(--accent);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 55%, transparent); font-variant-numeric: tabular-nums;
+}
+.card .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* ---------- upload ---------- */
+.upload-body { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; padding: 16px; }
+.drop {
+  border: 1.5px dashed #2a3b4a; border-radius: 10px; padding: 26px 18px; text-align: center; cursor: pointer;
+  background: rgba(0,229,255,.025); transition: border-color .15s, background .15s, box-shadow .15s;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 150px;
+}
+.drop:hover, .drop.drag { border-color: var(--green); background: rgba(0,255,156,.06); box-shadow: 0 0 24px rgba(0,255,156,.14) inset; }
+.drop svg { width: 34px; height: 34px; stroke: var(--green); fill: none; stroke-width: 1.8; filter: drop-shadow(0 0 6px rgba(0,255,156,.6)); }
+.drop .title { font-weight: 700; letter-spacing: .1em; }
+.drop .file-name { color: var(--cyan); word-break: break-all; }
+.cfg { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; }
+.cfg label { display: grid; gap: 4px; font-size: 11px; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; }
+input[type=number], input[type=search] {
+  width: 100%; background: #070b10; color: var(--text); border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 10px; font: inherit; font-variant-numeric: tabular-nums;
+}
+input:focus { border-color: var(--cyan); outline: none; box-shadow: 0 0 0 2px rgba(0,229,255,.2); }
+.btn {
+  background: transparent; border: 1px solid var(--green); color: var(--green); border-radius: 6px;
+  padding: 9px 16px; letter-spacing: .16em; font-weight: 700; font-size: 12px; text-transform: uppercase;
+  transition: background .15s, box-shadow .15s;
+}
+.btn:hover:not(:disabled) { background: rgba(0,255,156,.1); box-shadow: 0 0 16px rgba(0,255,156,.3); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn.cyan { border-color: var(--cyan); color: var(--cyan); } .btn.cyan:hover:not(:disabled) { background: rgba(0,229,255,.1); box-shadow: 0 0 16px rgba(0,229,255,.3); }
+.btn.small { padding: 4px 10px; font-size: 11px; letter-spacing: .1em; }
+.cfg .btn { grid-column: 1 / -1; }
+.status { padding: 10px 16px; border-top: 1px solid var(--line); font-size: 12px; letter-spacing: .06em; color: var(--muted); display: flex; gap: 10px; align-items: center; }
+.status::before { content: "●"; font-size: 10px; }
+.status.busy { color: var(--cyan); } .status.busy::before { animation: pulse 1s infinite; }
+.status.ok { color: var(--green); } .status.err { color: var(--red); white-space: pre-wrap; }
+
+/* ---------- main grid ---------- */
+.grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.tools input[type=search] { width: 200px; padding: 5px 10px; font-size: 12px; }
+.table-wrap { overflow-x: auto; max-height: 540px; overflow-y: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 400;
+     padding: 10px 14px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel-2); white-space: nowrap; }
+td { padding: 10px 14px; border-bottom: 1px solid rgba(26,38,49,.7); white-space: nowrap; }
+tbody tr { transition: background .12s; }
+tbody tr:hover { background: rgba(0,229,255,.05); }
+tbody tr.sel { background: rgba(255,56,96,.08); box-shadow: inset 3px 0 0 var(--red); }
+td.ip { color: var(--cyan); } td.users { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+td.num { font-variant-numeric: tabular-nums; }
+.sev { display: inline-block; padding: 1px 9px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: .12em; border: 1px solid currentColor; }
+.sev-critical, .sev-high { color: var(--red); background: rgba(255,56,96,.1); text-shadow: 0 0 8px rgba(255,56,96,.6); }
+.sev-medium { color: var(--amber); background: rgba(255,176,32,.08); }
+.sev-low { color: var(--cyan); background: rgba(0,229,255,.08); }
+.empty { padding: 34px 16px; text-align: center; color: var(--muted); }
+.empty.clear { color: var(--green); }
+
+/* ---------- raw log ---------- */
+.raw { max-height: 540px; overflow: auto; padding: 8px 0; background: #04070a; border-radius: 0 0 10px 10px; font-size: 12px; }
+.line { display: flex; gap: 12px; padding: 1px 14px; white-space: pre; border-left: 2px solid transparent; }
+.line .ln { color: #3a4b5a; min-width: 3ch; text-align: right; user-select: none; flex: none; }
+.line.bad .tx { color: #ff8da1; } .line.ok .tx { color: var(--green); } .line.dim .tx { color: #7e909e; }
+.line.hit { border-left-color: var(--red); background: rgba(255,56,96,.06); }
+.line:hover { background: rgba(0,229,255,.05); }
+.note { font-size: 11px; color: var(--muted); letter-spacing: .06em; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { background: transparent; border: 0; padding: 4px 10px; font-size: 11px; letter-spacing: .1em; color: var(--muted); }
+.seg button[aria-pressed=true] { background: rgba(0,229,255,.12); color: var(--cyan); }
+.seg button:disabled { opacity: .35; cursor: not-allowed; }
+
+.foot { display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--muted); font-size: 12px; padding: 0 4px; }
+.foot b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1100px) { .grid, .upload-body { grid-template-columns: 1fr; } .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { main { padding: 16px 12px 36px; } .topbar { padding: 12px; } .metrics { grid-template-columns: 1fr; } .card .value { font-size: 32px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><div class="glyph" aria-hidden="true"></div><div><b>LOGANALYZER</b> <span>// SOC CONSOLE</span></div></div>
+  <div class="sys">
+    <span class="pill"><span class="dot" aria-hidden="true"></span>ENGINE ONLINE</span>
+    <span>RULE ssh-bruteforce</span>
+    <span id="clock" aria-label="UTC time">--:--:-- UTC</span>
+  </div>
+</div>
+
+<main>
+  <section class="metrics" aria-label="Key metrics">
+    <div class="card"><div class="label">Parsed events</div><div class="value" id="m-parsed">—</div><div class="sub">normalised sshd events</div></div>
+    <div class="card amber"><div class="label">Alerts</div><div class="value" id="m-alerts">—</div><div class="sub">brute-force detections</div></div>
+    <div class="card green"><div class="label">Unique IPs</div><div class="value" id="m-ips">—</div><div class="sub">distinct source addresses</div></div>
+    <div class="card red"><div class="label">High-severity incidents</div><div class="value" id="m-high">—</div><div class="sub">high + critical</div></div>
+  </section>
+
+  <section class="panel" aria-label="Log upload">
+    <header><h2>Log ingestion</h2><span class="note">auth.log · max 20 MiB · processed in memory, not stored</span></header>
+    <div class="upload-body">
+      <div id="drop" class="drop" role="button" tabindex="0" aria-label="Upload log file: drop a file here or press Enter to browse">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="title">DROP LOG FILE HERE</div>
+        <div class="muted">or click to browse · .log / .txt</div>
+        <div id="drop-file" class="file-name" hidden></div>
+        <input id="file" type="file" accept=".log,.txt,text/plain,.1" hidden>
+      </div>
+      <div class="cfg">
+        <label>Year (syslog)<input id="cfg-year" type="number" min="1970" max="2100" step="1"></label>
+        <label>Threshold<input id="cfg-threshold" type="number" min="1" max="100000" step="1" value="10"></label>
+        <label>Window (s)<input id="cfg-window" type="number" min="1" max="86400" step="1" value="60"></label>
+        <label>Cooldown (s)<input id="cfg-cooldown" type="number" min="0" max="86400" step="1" value="300"></label>
+        <button id="run" class="btn" type="button" disabled>Analyze</button>
+      </div>
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite"><span id="status-text">Awaiting log file.</span></div>
+  </section>
+
+  <div class="grid">
+    <section class="panel" aria-label="Alerts">
+      <header>
+        <h2>Alerts <span id="alert-count" class="muted"></span></h2>
+        <div class="tools"><input id="filter" type="search" placeholder="filter by IP or user" aria-label="Filter alerts"></div>
+      </header>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Severity</th><th>Triggered (UTC)</th><th>Rule</th><th>Source IP</th><th>Failures</th><th>Targeted users</th><th></th></tr></thead>
+          <tbody id="alerts-body"><tr><td colspan="7" class="empty">No data yet. Upload a log to begin.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Raw log">
+      <header>
+        <h2>Raw log</h2>
+        <div class="tools">
+          <span class="seg" role="group" aria-label="Raw log view">
+            <button id="mode-full" type="button" aria-pressed="true">FULL</button>
+            <button id="mode-ev" type="button" aria-pressed="false" disabled>EVIDENCE</button>
+          </span>
+          <button id="copy" class="btn cyan small" type="button" disabled>Copy</button>
+        </div>
+      </header>
+      <div class="status" style="border-top:0;border-bottom:1px solid var(--line);padding:6px 16px"><span id="raw-note" class="note">—</span></div>
+      <div id="raw-body" class="raw" tabindex="0" aria-label="Raw log lines"><div class="empty">Awaiting log upload…</div></div>
+    </section>
+  </div>
+
+  <div id="stats" class="foot" aria-label="Parser statistics"></div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  // NOTE: every value that originates from a log file is inserted with
+  // textContent only (never innerHTML) -- log content is attacker-controlled.
+  const $ = (sel) => document.querySelector(sel);
+  const MAX_BYTES = 20 * 1024 * 1024;
+  const fmt = (n) => Number(n).toLocaleString('en-US');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const els = {
+    drop: $('#drop'), input: $('#file'), dropFile: $('#drop-file'), run: $('#run'),
+    status: $('#status'), statusText: $('#status-text'),
+    m: { parsed: $('#m-parsed'), alerts: $('#m-alerts'), ips: $('#m-ips'), high: $('#m-high') },
+    tbody: $('#alerts-body'), filter: $('#filter'), alertCount: $('#alert-count'),
+    rawBody: $('#raw-body'), rawNote: $('#raw-note'), modeFull: $('#mode-full'), modeEv: $('#mode-ev'), copy: $('#copy'),
+    stats: $('#stats'),
+    cfg: { year: $('#cfg-year'), threshold: $('#cfg-threshold'), window: $('#cfg-window'), cooldown: $('#cfg-cooldown') },
+  };
+  const state = { file: null, result: null, selected: null, mode: 'full', busy: false, shownLines: [] };
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  /* ---------- clock ---------- */
+  els.cfg.year.placeholder = String(new Date().getUTCFullYear());
+  const tick = () => { $('#clock').textContent = new Date().toISOString().slice(11, 19) + ' UTC'; };
+  tick(); setInterval(tick, 1000);
+
+  /* ---------- status + metrics ---------- */
+  function setStatus(kind, text) {
+    els.status.className = 'status' + (kind ? ' ' + kind : '');
+    els.statusText.textContent = text;
+  }
+  function countUp(node, to) {
+    if (reduceMotion || to < 2) { node.textContent = fmt(to); return; }
+    const t0 = performance.now(), dur = 700;
+    const step = (t) => {
+      const p = Math.min(1, (t - t0) / dur);
+      node.textContent = fmt(Math.round(to * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  function setMetrics(m) {
+    countUp(els.m.parsed, m.parsed_events);
+    countUp(els.m.alerts, m.alerts);
+    countUp(els.m.ips, m.unique_ips);
+    countUp(els.m.high, m.high_severity);
+  }
+
+  /* ---------- file handling ---------- */
+  function humanSize(b) { return b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KiB' : (b / 1048576).toFixed(1) + ' MiB'; }
+
+  function handleFile(file) {
+    if (!file) return;
+    if (file.size === 0) return setStatus('err', 'File is empty.');
+    if (file.size > MAX_BYTES) return setStatus('err', 'File too large (' + humanSize(file.size) + '). Max is 20 MiB.');
+    state.file = file;
+    els.dropFile.hidden = false;
+    els.dropFile.textContent = file.name + '  (' + humanSize(file.size) + ')';
+    els.run.disabled = false;
+    runAnalysis();
+  }
+
+  els.drop.addEventListener('click', () => els.input.click());
+  els.drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); els.input.click(); } });
+  els.input.addEventListener('change', () => { handleFile(els.input.files[0]); els.input.value = ''; });
+  ['dragenter', 'dragover'].forEach((t) => els.drop.addEventListener(t, (e) => { e.preventDefault(); els.drop.classList.add('drag'); }));
+  ['dragleave', 'drop'].forEach((t) => els.drop.addEventListener(t, (e) => { e.preventDefault(); els.drop.classList.remove('drag'); }));
+  els.drop.addEventListener('drop', (e) => handleFile(e.dataTransfer && e.dataTransfer.files[0]));
+  // stop the browser from navigating away when a file is dropped outside the zone
+  ['dragover', 'drop'].forEach((t) => window.addEventListener(t, (e) => e.preventDefault()));
+  els.run.addEventListener('click', runAnalysis);
+
+  /* ---------- API ---------- */
+  function errorText(body, status) {
+    const d = body && body.detail;
+    if (typeof d === 'string') return d;
+    if (Array.isArray(d)) return d.map((x) => (x.loc ? x.loc.slice(1).join('.') + ': ' : '') + x.msg).join('\n');
+    return 'Request failed (HTTP ' + status + ').';
+  }
+
+  async function runAnalysis() {
+    if (!state.file || state.busy) return;
+    for (const input of Object.values(els.cfg)) { if (!input.reportValidity()) return; }
+    const qs = new URLSearchParams();
+    if (els.cfg.year.value) qs.set('year', els.cfg.year.value);
+    qs.set('threshold', els.cfg.threshold.value);
+    qs.set('window', els.cfg.window.value);
+    qs.set('cooldown', els.cfg.cooldown.value);
+
+    const form = new FormData();
+    form.append('file', state.file, state.file.name);
+
+    state.busy = true; els.run.disabled = true;
+    setStatus('busy', 'Scanning ' + state.file.name + ' …');
+    const t0 = performance.now();
+    try {
+      const res = await fetch('/analyze?' + qs.toString(), { method: 'POST', body: form });
+      let body = null;
+      try { body = await res.json(); } catch (_) { /* non-JSON error body */ }
+      if (!res.ok) throw new Error(errorText(body, res.status));
+      state.result = body; state.selected = null; state.mode = 'full';
+      render();
+      setStatus('ok', 'Scan complete · ' + body.filename + ' · ' + Math.round(performance.now() - t0) + ' ms · ' +
+        fmt(body.metrics.alerts) + (body.metrics.alerts === 1 ? ' alert' : ' alerts'));
+    } catch (err) {
+      setStatus('err', 'Analysis failed: ' + (err && err.message ? err.message : String(err)));
+    } finally {
+      state.busy = false; els.run.disabled = false;
+    }
+  }
+
+  /* ---------- rendering ---------- */
+  function fmtTime(iso) {
+    const d = new Date(iso);
+    return isNaN(d) ? String(iso) : d.toISOString().slice(0, 19).replace('T', ' ');
+  }
+
+  function render() {
+    const r = state.result;
+    setMetrics(r.metrics);
+    renderAlerts();
+    renderRaw();
+    els.stats.replaceChildren();
+    [['Lines', r.stats.total_lines], ['Parsed', r.stats.parsed], ['Ignored', r.stats.ignored],
+     ['Unparsed', r.stats.unparsed], ['Invalid', r.stats.invalid]].forEach(([k, v]) => {
+      const s = el('span', null, k + ' '); s.appendChild(el('b', null, fmt(v))); els.stats.appendChild(s);
+    });
+    const cfg = el('span', null, 'Rule '); cfg.appendChild(el('b', null, r.config.threshold + ' fails / ' + r.config.window + 's / IP'));
+    els.stats.appendChild(cfg);
+  }
+
+  function renderAlerts() {
+    const r = state.result;
+    els.tbody.replaceChildren();
+    if (!r) return;
+    const q = els.filter.value.trim().toLowerCase();
+    let shown = 0;
+    r.alerts.forEach((a, i) => {
+      if (q && !(a.src_ip.toLowerCase().includes(q) || a.users.some((u) => u.toLowerCase().includes(q)))) return;
+      shown++;
+      const tr = el('tr', state.selected === i ? 'sel' : '');
+      const sev = el('td'); sev.appendChild(el('span', 'sev sev-' + a.severity, a.severity.toUpperCase()));
+      const users = el('td', 'users', a.users.join(', ') || '—'); users.title = a.users.join(', ');
+      const act = el('td'); const btn = el('button', 'btn cyan small', 'Evidence'); btn.type = 'button';
+      btn.addEventListener('click', () => selectAlert(i));
+      act.appendChild(btn);
+      tr.append(sev, el('td', 'num', fmtTime(a.ts)), el('td', null, a.rule_id), el('td', 'ip', a.src_ip),
+                el('td', 'num', a.count + ' / ' + a.window_seconds + 's'), users, act);
+      tr.addEventListener('dblclick', () => selectAlert(i));
+      els.tbody.appendChild(tr);
+    });
+    els.alertCount.textContent = '(' + shown + (shown !== r.alerts.length ? '/' + r.alerts.length : '') + ')';
+    if (shown === 0) {
+      const td = el('td', 'empty' + (r.alerts.length === 0 ? ' clear' : ''),
+        r.alerts.length === 0 ? '✔ No brute-force activity detected in this log.' : 'No alerts match the filter.');
+      td.colSpan = 7; const tr = el('tr'); tr.appendChild(td); els.tbody.appendChild(tr);
+    }
+  }
+
+  function selectAlert(i) {
+    state.selected = i; state.mode = 'evidence';
+    renderAlerts(); renderRaw();
+  }
+
+  function lineClass(text) {
+    if (/Failed |Invalid user|authentication failure|Connection closed by (?:invalid|authenticating)/i.test(text)) return 'bad';
+    if (/Accepted /.test(text)) return 'ok';
+    return 'dim';
+  }
+
+  function renderRaw() {
+    const r = state.result;
+    els.rawBody.replaceChildren();
+    if (!r) { els.rawBody.appendChild(el('div', 'empty', 'Awaiting log upload…')); return; }
+
+    const alert = state.selected !== null ? r.alerts[state.selected] : null;
+    if (state.mode === 'evidence' && !alert) state.mode = 'full';
+    els.modeEv.disabled = !alert;
+    els.modeFull.setAttribute('aria-pressed', String(state.mode === 'full'));
+    els.modeEv.setAttribute('aria-pressed', String(state.mode === 'evidence'));
+
+    let lines;
+    if (state.mode === 'evidence') {
+      lines = alert.evidence;
+      els.rawNote.textContent = 'Evidence · ' + alert.src_ip + ' · ' + lines.length + ' of ' + alert.event_ids.length + ' events';
+    } else {
+      lines = r.raw.lines;
+      els.rawNote.textContent = r.raw.truncated ? 'First ' + fmt(lines.length) + ' of ' + fmt(r.raw.total_lines) + ' lines'
+                                                : fmt(lines.length) + ' lines';
+    }
+    state.shownLines = lines;
+    els.copy.disabled = lines.length === 0;
+
+    const hot = Array.from(new Set(r.alerts.map((a) => a.src_ip)));
+    const frag = document.createDocumentFragment();
+    lines.forEach((text, i) => {
+      const hit = state.mode === 'full' && hot.some((ip) => text.includes(ip));
+      const row = el('div', 'line ' + lineClass(text) + (hit ? ' hit' : ''));
+      row.append(el('span', 'ln', String(i + 1)), el('span', 'tx', text));
+      frag.appendChild(row);
+    });
+    if (lines.length === 0) frag.appendChild(el('div', 'empty', 'Nothing to show.'));
+    els.rawBody.appendChild(frag);
+    els.rawBody.scrollTop = 0;
+  }
+
+  els.filter.addEventListener('input', renderAlerts);
+  els.modeFull.addEventListener('click', () => { state.mode = 'full'; renderRaw(); });
+  els.modeEv.addEventListener('click', () => { if (state.selected !== null) { state.mode = 'evidence'; renderRaw(); } });
+  els.copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(state.shownLines.join('\n'));
+      els.copy.textContent = 'Copied';
+    } catch (_) { els.copy.textContent = 'Failed'; }
+    setTimeout(() => { els.copy.textContent = 'Copy'; }, 1200);
+  });
+})();
+</script>
+</body>
+</html>
