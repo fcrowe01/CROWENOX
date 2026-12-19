@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CROWENOX // PORT SCANNER</title>
+<meta name="color-scheme" content="dark">
+<style>
+:root {
+  --bg: #040408;
+  --panel: #0b0b14;
+  --panel-2: #111120;
+  --line: #1e1b33;
+  --text: #f3f1ff;
+  --muted: #8b85a8;
+  --violet: #8b5cf6;
+  --violet-2: #a855f7;
+  --violet-3: #c084fc;
+  --white: #ffffff;
+  --green: #22c55e;
+  --red: #ff3860;
+  --amber: #ffb020;
+  --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, "SF Mono", Menlo, "Courier New", monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background:
+    linear-gradient(rgba(139,92,246,.04) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, rgba(139,92,246,.04) 1px, transparent 1px) 0 0 / 40px 40px,
+    radial-gradient(1200px 600px at 80% -10%, rgba(139,92,246,.16), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(168,85,247,.12), transparent 60%),
+    var(--bg);
+  color: var(--text);
+  font: 14px/1.5 var(--mono);
+  -webkit-font-smoothing: antialiased;
+}
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.2) 0 1px, transparent 1px 3px);
+  opacity: .35;
+}
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--violet-3); outline-offset: 2px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 14px 28px; border-bottom: 1px solid var(--line);
+  background: rgba(4,4,8,.88); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 10;
+}
+.brand-group { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.back-link {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 6px;
+  border: 1px solid var(--line); background: rgba(139,92,246,.08); color: var(--violet-3);
+  font-size: 11px; letter-spacing: .16em; font-weight: 700; text-transform: uppercase;
+  transition: border-color .15s, box-shadow .15s, color .15s;
+}
+.back-link:hover { border-color: var(--violet-2); color: var(--white); box-shadow: 0 0 14px rgba(139,92,246,.35); }
+.brand { display: flex; align-items: center; gap: 12px; letter-spacing: .18em; font-weight: 700; }
+.brand-logo {
+  width: 30px; height: 30px; border: 1px solid rgba(192,132,252,.45); border-radius: 6px;
+  background: #000; display: grid; place-items: center; overflow: hidden;
+  box-shadow: 0 0 14px rgba(139,92,246,.45);
+}
+.brand-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.brand b { color: var(--white); text-shadow: 0 0 12px rgba(168,85,247,.65); }
+.brand span { color: var(--violet-3); font-weight: 400; }
+.sys { display: flex; gap: 22px; align-items: center; color: var(--muted); font-size: 12px; letter-spacing: .08em; }
+.pill { display: inline-flex; align-items: center; gap: 8px; color: var(--white); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--violet-3); box-shadow: 0 0 10px var(--violet-2); animation: pulse 2s infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+#clock { color: var(--violet-3); font-variant-numeric: tabular-nums; }
+
+main { max-width: 1280px; margin: 0 auto; padding: 24px 28px 48px; display: grid; gap: 20px; }
+.panel {
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  border: 1px solid var(--line); border-radius: 10px; min-width: 0;
+}
+.panel > header {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 16px; border-bottom: 1px solid var(--line);
+}
+.panel h2 { margin: 0; font-size: 12px; letter-spacing: .2em; color: var(--white); font-weight: 700; text-transform: uppercase; }
+.panel h2::before { content: "▍"; color: var(--violet-2); margin-right: 8px; text-shadow: 0 0 8px var(--violet); }
+.note { font-size: 11px; color: var(--muted); letter-spacing: .06em; }
+
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.card {
+  --accent: var(--violet-3);
+  background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line);
+  border-top: 2px solid var(--accent); border-radius: 10px; padding: 16px 18px;
+}
+.card.violet { --accent: var(--violet); }
+.card.green { --accent: var(--green); }
+.card.amber { --accent: var(--amber); }
+.card .label { font-size: 11px; letter-spacing: .2em; color: var(--muted); text-transform: uppercase; }
+.card .value {
+  font-size: 30px; font-weight: 700; line-height: 1.2; margin-top: 6px; color: var(--accent);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 45%, transparent); font-variant-numeric: tabular-nums;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.card .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+.form-grid {
+  display: grid; grid-template-columns: 1fr 1.6fr 0.7fr auto; gap: 14px; padding: 16px; align-items: end;
+}
+label { display: grid; gap: 6px; font-size: 11px; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; }
+input[type=text], input[type=number] {
+  width: 100%; background: #07070e; color: var(--text); border: 1px solid var(--line); border-radius: 6px;
+  padding: 9px 12px; font: inherit;
+}
+input:focus { border-color: var(--violet-2); outline: none; box-shadow: 0 0 0 2px rgba(168,85,247,.25); }
+.btn {
+  background: linear-gradient(135deg, rgba(139,92,246,.28), rgba(168,85,247,.2));
+  border: 1px solid var(--violet-2); color: var(--white); border-radius: 6px;
+  padding: 9px 20px; letter-spacing: .16em; font-weight: 700; font-size: 12px; text-transform: uppercase;
+  transition: background .15s, box-shadow .15s; white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: linear-gradient(135deg, var(--violet), var(--violet-2)); box-shadow: 0 0 18px rgba(168,85,247,.45); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 14px; align-items: center; }
+.preset {
+  background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 4px;
+  padding: 4px 10px; font-size: 11px; letter-spacing: .1em; transition: border-color .15s, color .15s;
+}
+.preset:hover { border-color: var(--violet-3); color: var(--white); }
+
+.status { padding: 10px 16px; border-top: 1px solid var(--line); font-size: 12px; letter-spacing: .06em; color: var(--muted); display: flex; gap: 10px; align-items: center; }
+.status::before { content: "●"; font-size: 10px; }
+.status.busy { color: var(--violet-3); } .status.busy::before { animation: pulse 1s infinite; }
+.status.ok { color: var(--green); } .status.err { color: var(--red); }
+
+.table-wrap { overflow-x: auto; max-height: 460px; overflow-y: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 400;
+     padding: 10px 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel-2); }
+td { padding: 10px 16px; border-bottom: 1px solid rgba(30,27,51,.75); font-variant-numeric: tabular-nums; }
+tbody tr:hover { background: rgba(139,92,246,.08); }
+.state-open {
+  display: inline-block; padding: 2px 10px; border-radius: 4px; font-size: 11px; font-weight: 700;
+  letter-spacing: .14em; color: var(--green); border: 1px solid var(--green); background: rgba(34,197,94,.12);
+}
+.empty { padding: 36px 16px; text-align: center; color: var(--muted); }
+
+@media (max-width: 900px) { .form-grid { grid-template-columns: 1fr; } .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { main { padding: 16px 12px 36px; } .topbar { padding: 12px; } .metrics { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand-group">
+    <a class="back-link" href="/">&larr; PORTAL</a>
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <img src="/static/logo.png" alt="" onerror="this.style.display='none'">
+      </div>
+      <div><b>CROWENOX</b> <span>// PORT SCANNER</span></div>
+    </div>
+  </div>
+  <div class="sys">
+    <span class="pill"><span class="dot" aria-hidden="true"></span>ENGINE ONLINE</span>
+    <span>ALLOWLIST: LOCALHOST</span>
+    <span id="clock" aria-label="UTC time">--:--:-- UTC</span>
+  </div>
+</div>
+
+<main>
+  <section class="metrics" aria-label="Scan metrics">
+    <div class="card"><div class="label">Target Host</div><div class="value" id="m-host">—</div><div class="sub">allowlisted target</div></div>
+    <div class="card violet"><div class="label">Ports Scanned</div><div class="value" id="m-scanned">—</div><div class="sub">TCP probes sent</div></div>
+    <div class="card green"><div class="label">Open Ports</div><div class="value" id="m-open">—</div><div class="sub">listening services</div></div>
+    <div class="card amber"><div class="label">Duration</div><div class="value" id="m-dur">—</div><div class="sub">milliseconds</div></div>
+  </section>
+
+  <section class="panel" aria-label="Port scan configuration">
+    <header>
+      <h2>TCP Port Scan</h2>
+      <span class="note">Restricted to allowlisted hosts (127.0.0.1 / localhost / ::1) &middot; max 1,024 ports per scan</span>
+    </header>
+    <form id="scan-form" class="form-grid">
+      <label>Target Host / IP
+        <input id="host" type="text" value="127.0.0.1" placeholder="127.0.0.1 or localhost" required>
+      </label>
+      <label>Port Range or List
+        <input id="ports" type="text" value="22,80,443,3000,5000,8000,8080" placeholder="e.g. 1-1000 or 22,80,443,8000-8010" required>
+      </label>
+      <label>Timeout (ms)
+        <input id="timeout" type="number" min="50" max="2000" step="10" value="200" required>
+      </label>
+      <button id="scan-btn" class="btn" type="submit">Scan Ports</button>
+    </form>
+    <div class="presets">
+      <span class="note">PRESETS:</span>
+      <button class="preset" type="button" data-ports="22,80,443,3000,5000,8000,8080">Common Web/SSH</button>
+      <button class="preset" type="button" data-ports="1-1000">1-1000</button>
+      <button class="preset" type="button" data-ports="7990-8020">8000 Range</button>
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite"><span id="status-text">Ready to scan allowlisted host.</span></div>
+  </section>
+
+  <section class="panel" aria-label="Open ports">
+    <header>
+      <h2>Open Ports</h2>
+      <span id="table-note" class="note">No scan executed yet</span>
+    </header>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Port</th><th>Protocol</th><th>State</th><th>Service</th></tr></thead>
+        <tbody id="results-body"><tr><td colspan="4" class="empty">Configure target and click Scan Ports.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const API = new URL('/api/port-scan', window.location.origin);
+
+  const tick = () => { $('#clock').textContent = new Date().toISOString().slice(11, 19) + ' UTC'; };
+  tick(); setInterval(tick, 1000);
+
+  function setStatus(kind, text) {
+    $('#status').className = 'status' + (kind ? ' ' + kind : '');
+    $('#status-text').textContent = text;
+  }
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  document.querySelectorAll('.preset').forEach((btn) => {
+    btn.addEventListener('click', () => { $('#ports').value = btn.dataset.ports; });
+  });
+
+  $('#scan-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const host = $('#host').value.trim();
+    const ports = $('#ports').value.trim();
+    const timeout_ms = Number($('#timeout').value);
+    const btn = $('#scan-btn');
+
+    btn.disabled = true;
+    setStatus('busy', 'Scanning ' + host + ' (' + ports + ') …');
+    try {
+      const res = await fetch(API.toString(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ host, ports, timeout_ms }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        const msg = body && typeof body.detail === 'string' ? body.detail : 'Scan failed (HTTP ' + res.status + ')';
+        throw new Error(msg);
+      }
+
+      $('#m-host').textContent = body.host;
+      $('#m-scanned').textContent = Number(body.scanned_count).toLocaleString('en-US');
+      $('#m-open').textContent = Number(body.open_count).toLocaleString('en-US');
+      $('#m-dur').textContent = body.duration_ms + ' ms';
+      $('#table-note').textContent = body.open_count + ' open of ' + body.scanned_count + ' scanned';
+
+      const tbody = $('#results-body');
+      tbody.replaceChildren();
+      if (body.open_ports.length === 0) {
+        const tr = el('tr');
+        const td = el('td', 'empty', 'No open TCP ports detected in the specified range.');
+        td.colSpan = 4;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      } else {
+        body.open_ports.forEach((p) => {
+          const tr = el('tr');
+          const stTd = el('td');
+          stTd.appendChild(el('span', 'state-open', p.state.toUpperCase()));
+          tr.append(
+            el('td', null, String(p.port)),
+            el('td', null, p.protocol.toUpperCase()),
+            stTd,
+            el('td', null, p.service)
+          );
+          tbody.appendChild(tr);
+        });
+      }
+      setStatus('ok', 'Scan complete · ' + body.open_count + ' open port(s) found in ' + body.duration_ms + ' ms.');
+    } catch (err) {
+      setStatus('err', err && err.message ? err.message : String(err));
+    } finally {
+      btn.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>
