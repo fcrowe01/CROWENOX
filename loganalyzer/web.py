@@ -1,5 +1,7 @@
 """FastAPI web interface for CROWENOX Security Portal and loganalyzer (the CLI is unaffected)."""
+from collections.abc import AsyncIterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager
 import hashlib
 import hmac
 import math
@@ -10,11 +12,12 @@ import time
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from loganalyzer import auth
 from loganalyzer.detectors.bruteforce import BruteForceDetector
 from loganalyzer.parsers.auth_log import AuthLogParser
 
@@ -53,7 +56,7 @@ _SEQUENCES = ("abcdefghijklmnopqrstuvwxyz", "0123456789", "qwertyuiop", "asdfghj
 # Single-file UI uses inline CSS/JS and local /static assets; nothing external is allowed.
 _CSP = (
     "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
-    "connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    "connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 )
 _HTML_HEADERS = {
     "Content-Security-Policy": _CSP,
@@ -61,7 +64,16 @@ _HTML_HEADERS = {
     "Cache-Control": "no-store",
 }
 
-app = FastAPI(title="CROWENOX Security Portal", docs_url="/docs", redoc_url=None)
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    auth.init_db()
+    yield
+
+
+auth.init_db()
+
+app = FastAPI(title="CROWENOX Security Portal", docs_url="/docs", redoc_url=None, lifespan=_lifespan)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
@@ -77,6 +89,45 @@ class PasswordStrengthRequest(BaseModel):
 
 def _html_page(filename: str) -> FileResponse:
     return FileResponse(STATIC_DIR / filename, media_type="text/html", headers=_HTML_HEADERS)
+
+
+def _is_production() -> bool:
+    return os.getenv("ENV", "").strip().lower() == "production"
+
+
+def _client_ip(request: Request) -> str:
+    if request.client and request.client.host:
+        return request.client.host
+    return "unknown"
+
+
+def _current_user_or_none(request: Request) -> dict | None:
+    token = request.cookies.get(auth.SESSION_COOKIE_NAME)
+    return auth.get_session_user(token)
+
+
+def require_api_user(request: Request) -> dict:
+    user = _current_user_or_none(request)
+    if user is None:
+        raise HTTPException(401, "Authentication required")
+    return user
+
+
+def _protected_page(request: Request, filename: str) -> Response:
+    if _current_user_or_none(request) is None:
+        return RedirectResponse(url="/login", status_code=303)
+    return _html_page(filename)
+
+
+async def _parse_credentials(request: Request) -> dict[str, str]:
+    ctype = (request.headers.get("content-type") or "").lower()
+    if "application/json" in ctype:
+        data = await request.json()
+        if not isinstance(data, dict):
+            raise HTTPException(400, "Invalid JSON payload")
+        return {str(k): ("" if v is None else str(v)) for k, v in data.items()}
+    form = await request.form()
+    return {str(k): ("" if v is None else str(v)) for k, v in form.items()}
 
 
 def _parse_ports(spec: str) -> list[int]:
@@ -220,7 +271,6 @@ def _evaluate_password(password: str) -> dict:
         penalty_bits += 10.0
 
     effective_entropy = max(0.0, round(raw_entropy - penalty_bits, 1))
-    # Assume 1e10 offline guesses/sec (fast GPU hash cracking)
     guesses = 2.0 ** min(effective_entropy, 128.0)
     crack_seconds = guesses / 1e10
     crack_time = _format_crack_time(crack_seconds)
@@ -278,33 +328,118 @@ def _evaluate_password(password: str) -> dict:
     }
 
 
+# ---------- Auth routes ----------
+
+
+@app.get("/login", include_in_schema=False)
+def login_page(request: Request) -> Response:
+    if _current_user_or_none(request) is not None:
+        return RedirectResponse(url="/", status_code=303)
+    return _html_page("login.html")
+
+
+@app.post("/login")
+async def login_submit(request: Request) -> RedirectResponse:
+    ip = _client_ip(request)
+    if auth.is_rate_limited(ip):
+        raise HTTPException(429, "Too many failed login attempts. Try again in 60 seconds.")
+
+    payload = await _parse_credentials(request)
+    username = payload.get("username", "")
+    password = payload.get("password", "")
+
+    user = auth.authenticate_user(username, password)
+    if user is None:
+        auth.record_failed_login(ip)
+        raise HTTPException(401, "Invalid username or password")
+
+    auth.clear_failed_logins(ip)
+    token, _ = auth.create_session(user["id"])
+
+    resp = RedirectResponse(url="/", status_code=303)
+    resp.set_cookie(
+        key=auth.SESSION_COOKIE_NAME,
+        value=token,
+        max_age=auth.SESSION_TTL_SECONDS,
+        httponly=True,
+        samesite="lax",
+        secure=_is_production(),
+        path="/",
+    )
+    return resp
+
+
+@app.get("/register", include_in_schema=False)
+def register_page(request: Request) -> Response:
+    if _current_user_or_none(request) is not None:
+        return RedirectResponse(url="/", status_code=303)
+    return _html_page("register.html")
+
+
+@app.post("/register", status_code=201)
+async def register_submit(request: Request) -> dict:
+    payload = await _parse_credentials(request)
+    username = payload.get("username", "")
+    password = payload.get("password", "")
+    email = payload.get("email")
+
+    try:
+        user = auth.create_user(username=username, password=password, email=email)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+    return {"id": user["id"], "username": user["username"], "email": user["email"], "role": user["role"]}
+
+
+@app.post("/logout")
+def logout(request: Request) -> JSONResponse:
+    token = request.cookies.get(auth.SESSION_COOKIE_NAME)
+    auth.delete_session(token)
+    resp = JSONResponse({"status": "logged_out"})
+    resp.delete_cookie(key=auth.SESSION_COOKIE_NAME, path="/")
+    return resp
+
+
+@app.get("/me")
+def me(user: Annotated[dict, Depends(require_api_user)]) -> dict:
+    return {"username": user["username"], "role": user["role"], "email": user["email"]}
+
+
+# ---------- Protected pages ----------
+
+
 @app.get("/", include_in_schema=False)
-def portal() -> FileResponse:
-    return _html_page("portal.html")
+def portal(request: Request) -> Response:
+    return _protected_page(request, "portal.html")
 
 
 @app.get("/tools/log-analyzer", include_in_schema=False)
-def log_analyzer() -> FileResponse:
-    return _html_page("index.html")
+def log_analyzer(request: Request) -> Response:
+    return _protected_page(request, "index.html")
 
 
 @app.get("/tools/port-scanner", include_in_schema=False)
-def port_scanner_page() -> FileResponse:
-    return _html_page("port_scanner.html")
+def port_scanner_page(request: Request) -> Response:
+    return _protected_page(request, "port_scanner.html")
 
 
 @app.get("/tools/hash-checker", include_in_schema=False)
-def hash_checker_page() -> FileResponse:
-    return _html_page("hash_checker.html")
+def hash_checker_page(request: Request) -> Response:
+    return _protected_page(request, "hash_checker.html")
 
 
 @app.get("/tools/password-strength", include_in_schema=False)
-def password_strength_page() -> FileResponse:
-    return _html_page("password_strength.html")
+def password_strength_page(request: Request) -> Response:
+    return _protected_page(request, "password_strength.html")
+
+
+# ---------- Protected APIs ----------
 
 
 @app.post("/api/port-scan")
-def port_scan(req: PortScanRequest) -> dict:
+def port_scan(req: PortScanRequest, _user: Annotated[dict, Depends(require_api_user)]) -> dict:
     host = req.host.strip().lower()
     if host not in PORT_SCAN_ALLOWLIST:
         allowed = ", ".join(sorted(PORT_SCAN_ALLOWLIST))
@@ -331,6 +466,7 @@ def port_scan(req: PortScanRequest) -> dict:
 
 @app.post("/api/hash")
 def compute_hash(
+    _user: Annotated[dict, Depends(require_api_user)],
     algorithm: Annotated[str, Form()] = "sha256",
     text: Annotated[str | None, Form()] = None,
     expected_hash: Annotated[str | None, Form()] = None,
@@ -368,7 +504,7 @@ def compute_hash(
 
 
 @app.post("/api/password-strength")
-def password_strength(req: PasswordStrengthRequest) -> JSONResponse:
+def password_strength(req: PasswordStrengthRequest, _user: Annotated[dict, Depends(require_api_user)]) -> JSONResponse:
     return JSONResponse(
         _evaluate_password(req.password),
         headers={"Cache-Control": "no-store"},
@@ -377,6 +513,7 @@ def password_strength(req: PasswordStrengthRequest) -> JSONResponse:
 
 @app.post("/analyze")
 def analyze(
+    _user: Annotated[dict, Depends(require_api_user)],
     file: Annotated[UploadFile, File(description="auth.log file")],
     year: Annotated[int | None, Query(ge=1970, le=2100, description="Year for syslog timestamps")] = None,
     threshold: Annotated[int, Query(ge=1, le=100_000)] = 10,

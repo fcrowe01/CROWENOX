@@ -146,6 +146,48 @@ a { color: inherit; text-decoration: none; }
   color: var(--v3);
   font-variant-numeric: tabular-nums;
 }
+.user-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+}
+.user-name {
+  color: var(--white);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+.admin-badge {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--white);
+  background: linear-gradient(135deg, var(--v1), var(--v2));
+  border: 1px solid var(--v3);
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.5);
+}
+.btn-logout {
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: rgba(139, 92, 246, 0.08);
+  color: var(--v3);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.btn-logout:hover {
+  border-color: var(--v2);
+  color: var(--white);
+  box-shadow: 0 0 14px rgba(139, 92, 246, 0.35);
+}
 
 /* ---------- hero ---------- */
 .hero {
@@ -599,6 +641,11 @@ footer {
   <div class="sys">
     <span class="status-pill"><span class="dot" aria-hidden="true"></span>ONLINE</span>
     <span id="clock" aria-label="UTC time">--:--:-- UTC</span>
+    <div id="user-bar" class="user-bar" hidden>
+      <span id="user-name" class="user-name"></span>
+      <span id="admin-badge" class="admin-badge" hidden>ADMIN</span>
+      <button id="logout-btn" class="btn-logout" type="button">Logout</button>
+    </div>
   </div>
 </header>
 
@@ -750,6 +797,23 @@ footer {
   };
   tick();
   setInterval(tick, 1000);
+
+  fetch('/me')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((u) => {
+      if (!u) return;
+      document.getElementById('user-name').textContent = u.username;
+      if (u.role === 'admin') {
+        document.getElementById('admin-badge').hidden = false;
+      }
+      document.getElementById('user-bar').hidden = false;
+    })
+    .catch(() => {});
+
+  document.getElementById('logout-btn').addEventListener('click', async () => {
+    await fetch('/logout', { method: 'POST' }).catch(() => {});
+    window.location.href = '/login';
+  });
 })();
 </script>
 </body>

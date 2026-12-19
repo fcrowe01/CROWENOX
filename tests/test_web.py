@@ -11,9 +11,11 @@ pytest.importorskip("multipart")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from loganalyzer import web  # noqa: E402
+from loganalyzer import auth, web  # noqa: E402
 
+auth.init_db()
 client = TestClient(web.app)
+client.post("/login", json={"username": auth.DEFAULT_ADMIN_USERNAME, "password": auth.DEFAULT_ADMIN_PASSWORD})
 IP = "203.0.113.5"
 
 
