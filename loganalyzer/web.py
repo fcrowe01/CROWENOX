@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from loganalyzer import auth, sandbox
+from loganalyzer import auth, sandbox, soc_suite
 from loganalyzer.detectors.bruteforce import BruteForceDetector
 from loganalyzer.parsers.auth_log import AuthLogParser
 
@@ -97,6 +97,35 @@ class ChangePasswordRequest(BaseModel):
 class SandboxExecRequest(BaseModel):
     command: str = Field(max_length=1000)
     lesson_id: str | None = Field(default=None, max_length=16)
+
+
+class ThreatLookupRequest(BaseModel):
+    indicator: str = Field(min_length=1, max_length=512)
+
+
+class ThreatExtractRequest(BaseModel):
+    text: str = Field(max_length=100_000)
+
+
+class BlocklistCreateRequest(BaseModel):
+    indicator: str = Field(min_length=1, max_length=512)
+    reason: str = Field(default="", max_length=300)
+
+
+class CaseCreateRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    severity: str = Field(default="medium", max_length=20)
+    description: str = Field(default="", max_length=4000)
+    evidence: str = Field(default="", max_length=20_000)
+
+
+class CaseStatusRequest(BaseModel):
+    status: str = Field(min_length=1, max_length=20)
+
+
+class FlagSubmitRequest(BaseModel):
+    challenge_id: str = Field(min_length=1, max_length=32)
+    flag: str = Field(min_length=1, max_length=256)
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -501,6 +530,22 @@ def academy_page(request: Request) -> Response:
     return _protected_page(request, "academy.html")
 
 
+@app.get("/tools/threat-intel", include_in_schema=False)
+def threat_intel_page(request: Request) -> Response:
+    return _protected_page(request, "threat_intel.html")
+
+
+@app.get("/cases", include_in_schema=False)
+def cases_page(request: Request) -> Response:
+    return _protected_page(request, "cases.html")
+
+
+@app.get("/arena", include_in_schema=False)
+@app.get("/ctf", include_in_schema=False)
+def arena_page(request: Request) -> Response:
+    return _protected_page(request, "arena.html")
+
+
 # ---------- Admin & Profile APIs ----------
 
 
@@ -566,6 +611,168 @@ def academy_sandbox_reset(
     key = request.cookies.get(auth.SESSION_COOKIE_NAME) or f"user:{user['id']}"
     session = sandbox.reset_sandbox_session(key)
     return {"status": "reset", "cwd": session.cwd}
+
+
+# ---------- Threat Intelligence & IOC Hub APIs ----------
+
+
+@app.post("/api/threat-intel/lookup")
+def threat_intel_lookup(
+    req: ThreatLookupRequest,
+    _user: Annotated[dict, Depends(require_api_user)],
+) -> dict:
+    try:
+        return soc_suite.lookup_ioc(req.indicator)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.post("/api/threat-intel/extract")
+def threat_intel_extract(
+    req: ThreatExtractRequest,
+    _user: Annotated[dict, Depends(require_api_user)],
+) -> dict:
+    iocs = soc_suite.extract_iocs(req.text)
+    return {"count": len(iocs), "iocs": iocs}
+
+
+@app.get("/api/threat-intel/blocklist")
+def threat_intel_list_blocklist(_user: Annotated[dict, Depends(require_api_user)]) -> dict:
+    return {"items": soc_suite.list_blocklist()}
+
+
+@app.post("/api/threat-intel/blocklist", status_code=201)
+def threat_intel_add_blocklist(
+    req: BlocklistCreateRequest,
+    admin: Annotated[dict, Depends(require_admin_user)],
+) -> dict:
+    try:
+        return soc_suite.add_blocklist_entry(req.indicator, req.reason, admin["username"])
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
+@app.delete("/api/threat-intel/blocklist/{entry_id}")
+def threat_intel_remove_blocklist(
+    entry_id: int,
+    _admin: Annotated[dict, Depends(require_admin_user)],
+) -> dict:
+    if not soc_suite.remove_blocklist_entry(entry_id):
+        raise HTTPException(404, "Blocklist entry not found")
+    return {"status": "deleted", "id": entry_id}
+
+
+# ---------- Incident Response Case Manager APIs ----------
+
+
+def _check_case_access(case: dict | None, user: dict) -> dict:
+    if case is None:
+        raise HTTPException(404, "Case not found")
+    if user["role"] != "admin" and case["created_by"] != user["id"]:
+        raise HTTPException(403, "You do not have permission to access this case")
+    return case
+
+
+@app.get("/api/cases")
+def api_list_cases(user: Annotated[dict, Depends(require_api_user)]) -> dict:
+    return {"cases": soc_suite.list_cases(user["id"], is_admin=(user["role"] == "admin"))}
+
+
+@app.post("/api/cases", status_code=201)
+def api_create_case(
+    req: CaseCreateRequest,
+    user: Annotated[dict, Depends(require_api_user)],
+) -> dict:
+    try:
+        return soc_suite.create_case(
+            title=req.title,
+            severity=req.severity,
+            created_by=user["id"],
+            initial_description=req.description,
+            initial_evidence=req.evidence,
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.get("/api/cases/{case_id}")
+def api_get_case(case_id: int, user: Annotated[dict, Depends(require_api_user)]) -> dict:
+    return _check_case_access(soc_suite.get_case_detail(case_id), user)
+
+
+@app.patch("/api/cases/{case_id}/status")
+def api_update_case_status(
+    case_id: int,
+    req: CaseStatusRequest,
+    user: Annotated[dict, Depends(require_api_user)],
+) -> dict:
+    _check_case_access(soc_suite.get_case_detail(case_id), user)
+    try:
+        updated = soc_suite.update_case_status(case_id, req.status)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    if updated is None:
+        raise HTTPException(404, "Case not found")
+    return updated
+
+
+@app.post("/api/cases/{case_id}/events", status_code=201)
+async def api_add_case_event(
+    case_id: int,
+    request: Request,
+    user: Annotated[dict, Depends(require_api_user)],
+) -> dict:
+    _check_case_access(soc_suite.get_case_detail(case_id), user)
+    ctype = (request.headers.get("content-type") or "").lower()
+    description = ""
+    evidence = ""
+    if "application/json" in ctype:
+        body = await request.json()
+        description = str(body.get("description", ""))
+        evidence = str(body.get("evidence", ""))
+    else:
+        form = await request.form()
+        description = str(form.get("description", ""))
+        evidence = str(form.get("evidence", ""))
+        upload = form.get("file")
+        if upload is not None and hasattr(upload, "read") and getattr(upload, "filename", None):
+            raw = await upload.read(65536)
+            snippet = raw.decode("utf-8", errors="replace")
+            file_note = f"[File: {upload.filename} ({len(raw)} B)]\n{snippet}"
+            evidence = f"{evidence}\n{file_note}".strip() if evidence.strip() else file_note
+
+    try:
+        return soc_suite.add_case_event(case_id, description, evidence)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+# ---------- CTF / Challenge Arena APIs ----------
+
+
+@app.get("/api/arena/challenges")
+def api_arena_challenges(user: Annotated[dict, Depends(require_api_user)]) -> dict:
+    return soc_suite.list_challenges_for_user(user["id"])
+
+
+@app.post("/api/arena/submit")
+def api_arena_submit(
+    req: FlagSubmitRequest,
+    user: Annotated[dict, Depends(require_api_user)],
+) -> dict:
+    try:
+        return soc_suite.submit_flag(req.challenge_id, user["id"], req.flag)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@app.get("/api/arena/leaderboard")
+def api_arena_leaderboard(_user: Annotated[dict, Depends(require_api_user)]) -> dict:
+    return {"leaderboard": soc_suite.get_leaderboard()}
 
 
 # ---------- Protected APIs ----------
@@ -678,6 +885,7 @@ def analyze(
             item = alert.model_dump(mode="json")
             item["evidence"] = [raw_by_id[i] for i in alert.event_ids[:MAX_EVIDENCE_LINES] if i in raw_by_id]
             alerts.append(item)
+            soc_suite.record_alert_ip(str(alert.src_ip), alert.rule_id)
 
     s = parser.stats
     return {

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CROWENOX // INCIDENT RESPONSE CASES</title>
+<link rel="icon" type="image/png" href="/static/logo.png">
+<meta name="color-scheme" content="dark">
+<style>
+:root {
+  --bg: #040408; --panel: #0b0b14; --panel-2: #111120; --line: #1e1b33;
+  --text: #f3f1ff; --muted: #8b85a8; --v1: #8b5cf6; --v2: #a855f7; --v3: #c084fc;
+  --white: #ffffff; --green: #22c55e; --amber: #ffb020; --red: #ff3860;
+  --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, "SF Mono", Menlo, "Courier New", monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background:
+    linear-gradient(rgba(139,92,246,.04) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, rgba(139,92,246,.04) 1px, transparent 1px) 0 0 / 40px 40px,
+    radial-gradient(1200px 600px at 80% -10%, rgba(139,92,246,.16), transparent 60%),
+    var(--bg);
+  color: var(--text); font: 14px/1.5 var(--mono);
+}
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.2) 0 1px, transparent 1px 3px); opacity: .35;
+}
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 14px 28px; border-bottom: 1px solid var(--line);
+  background: rgba(4,4,8,.88); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 10;
+}
+.brand-group { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.back-link {
+  padding: 5px 11px; border-radius: 6px; border: 1px solid var(--line); background: rgba(139,92,246,.08);
+  color: var(--v3); font-size: 11px; letter-spacing: .16em; font-weight: 700; text-transform: uppercase;
+}
+.back-link:hover { border-color: var(--v2); color: var(--white); }
+.brand { display: flex; align-items: center; gap: 12px; letter-spacing: .18em; font-weight: 700; }
+.brand-logo { width: 30px; height: 30px; border: 1px solid rgba(192,132,252,.45); border-radius: 6px; background: #000; overflow: hidden; }
+.brand-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.brand b { color: var(--white); } .brand span { color: var(--v3); font-weight: 400; }
+#clock { color: var(--v3); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+main { max-width: 1360px; margin: 0 auto; padding: 24px 28px 56px; display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 22px; align-items: start; }
+.panel { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.panel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 13px 18px; border-bottom: 1px solid var(--line); }
+.panel h2 { margin: 0; font-size: 12px; letter-spacing: .2em; color: var(--white); text-transform: uppercase; }
+.panel h2::before { content: "▍"; color: var(--v2); margin-right: 8px; }
+.body { padding: 16px 18px; display: grid; gap: 12px; }
+label { display: grid; gap: 5px; font-size: 11px; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; }
+input[type=text], select, textarea {
+  width: 100%; background: #07070e; color: var(--white); border: 1px solid var(--line);
+  border-radius: 6px; padding: 9px 11px; font: inherit;
+}
+textarea { min-height: 76px; resize: vertical; }
+.btn {
+  padding: 9px 16px; border-radius: 6px; border: 1px solid var(--v2);
+  background: linear-gradient(135deg, rgba(139,92,246,.28), rgba(168,85,247,.2));
+  color: var(--white); font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+}
+.btn:hover { background: linear-gradient(135deg, var(--v1), var(--v2)); }
+.case-list { display: grid; gap: 8px; padding: 14px; max-height: 460px; overflow-y: auto; }
+.case-item {
+  border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: #07070e;
+  cursor: pointer; display: grid; gap: 6px; transition: border-color .15s;
+}
+.case-item:hover, .case-item.active { border-color: var(--v2); background: rgba(139,92,246,.08); }
+.case-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.badge { padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; border: 1px solid currentColor; }
+.sev-critical, .sev-high { color: var(--red); background: rgba(255,56,96,.1); }
+.sev-medium { color: var(--amber); background: rgba(255,176,32,.08); }
+.sev-low { color: var(--v3); background: rgba(192,132,252,.1); }
+.st-open { color: var(--amber); } .st-contained { color: var(--v3); } .st-closed { color: var(--green); }
+
+.timeline { display: grid; gap: 12px; border-left: 2px solid var(--v2); padding-left: 16px; margin-left: 6px; }
+.tl-item { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: #07070e; display: grid; gap: 6px; }
+.tl-ts { font-size: 11px; color: var(--v3); }
+.tl-ev { background: #040409; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 12px; white-space: pre-wrap; word-break: break-word; color: var(--muted); }
+.note { font-size: 11px; color: var(--muted); }
+@media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand-group">
+    <a class="back-link" href="/">&larr; PORTAL</a>
+    <div class="brand">
+      <div class="brand-logo"><img src="/static/logo.png" alt="" onerror="this.style.display='none'"></div>
+      <div><b>CROWENOX</b> <span>// INCIDENT RESPONSE CASES</span></div>
+    </div>
+  </div>
+  <span id="clock">--:--:-- UTC</span>
+</div>
+
+<main>
+  <div style="display:grid;gap:20px">
+    <section class="panel" aria-label="Create case">
+      <header><h2>Open New Case</h2></header>
+      <form id="create-form" class="body">
+        <label>Case Title
+          <input id="c-title" type="text" placeholder="e.g. SSH Brute Force from 203.0.113.5" required>
+        </label>
+        <label>Severity
+          <select id="c-severity">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+            <option value="critical">Critical</option>
+          </select>
+        </label>
+        <label>Initial Summary
+          <textarea id="c-desc" placeholder="Describe initial findings or alert trigger…"></textarea>
+        </label>
+        <label>Initial Evidence (optional)
+          <textarea id="c-ev" placeholder="Paste IOCs, log lines, or notes…"></textarea>
+        </label>
+        <button class="btn" type="submit">Create Case</button>
+      </form>
+    </section>
+
+    <section class="panel" aria-label="Case list">
+      <header>
+        <h2>Cases</h2>
+        <span id="cases-count" class="note">0 cases</span>
+      </header>
+      <div id="case-list" class="case-list"></div>
+    </section>
+  </div>
+
+  <section class="panel" aria-label="Case detail">
+    <header>
+      <h2 id="detail-title">Case Detail &amp; Timeline</h2>
+      <div id="status-controls" style="display:none;gap:8px;align-items:center">
+        <select id="status-select" style="width:auto;padding:5px 10px;font-size:12px">
+          <option value="open">OPEN</option>
+          <option value="contained">CONTAINED</option>
+          <option value="closed">CLOSED</option>
+        </select>
+        <button id="status-save" class="btn" type="button" style="padding:6px 12px">Update Status</button>
+      </div>
+    </header>
+    <div id="detail-body" class="body">
+      <div class="note">Select a case on the left or open a new incident case to view its timeline and add evidence.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  let activeCaseId = null;
+
+  const tick = () => { $('#clock').textContent = new Date().toISOString().slice(11, 19) + ' UTC'; };
+  tick(); setInterval(tick, 1000);
+
+  function fmtDate(iso) {
+    const d = new Date(iso);
+    return isNaN(d) ? String(iso) : d.toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
+  }
+
+  async function loadCases() {
+    const res = await fetch('/api/cases');
+    if (!res.ok) return;
+    const data = await res.json();
+    $('#cases-count').textContent = data.cases.length + ' case(s)';
+    const list = $('#case-list');
+    list.replaceChildren();
+    if (data.cases.length === 0) {
+      const d = document.createElement('div'); d.className = 'note'; d.style.padding = '12px'; d.textContent = 'No incident cases yet.';
+      list.appendChild(d); return;
+    }
+    data.cases.forEach((c) => {
+      const card = document.createElement('div');
+      card.className = 'case-item' + (c.id === activeCaseId ? ' active' : '');
+      const top = document.createElement('div'); top.className = 'case-top';
+      const title = document.createElement('strong'); title.style.color = 'var(--white)'; title.textContent = '#' + c.id + ' ' + c.title;
+      const sev = document.createElement('span'); sev.className = 'badge sev-' + c.severity; sev.textContent = c.severity;
+      top.append(title, sev);
+      const meta = document.createElement('div'); meta.className = 'note';
+      meta.textContent = c.status.toUpperCase() + ' · by ' + c.creator_username + ' · ' + c.event_count + ' event(s)';
+      card.append(top, meta);
+      card.addEventListener('click', () => openCase(c.id));
+      list.appendChild(card);
+    });
+  }
+
+  async function openCase(id) {
+    activeCaseId = id;
+    loadCases();
+    const res = await fetch('/api/cases/' + id);
+    if (!res.ok) return;
+    const c = await res.json();
+    $('#detail-title').textContent = 'Case #' + c.id + ' — ' + c.title;
+    $('#status-controls').style.display = 'flex';
+    $('#status-select').value = c.status;
+
+    const body = $('#detail-body');
+    body.replaceChildren();
+
+    const meta = document.createElement('div'); meta.className = 'note';
+    meta.textContent = 'Severity: ' + c.severity.toUpperCase() + ' · Status: ' + c.status.toUpperCase() + ' · Created by ' + c.creator_username + ' on ' + fmtDate(c.created_at);
+    body.appendChild(meta);
+
+    const tl = document.createElement('div'); tl.className = 'timeline';
+    if (c.events.length === 0) {
+      const e = document.createElement('div'); e.className = 'note'; e.textContent = 'No timeline events recorded yet.'; tl.appendChild(e);
+    } else {
+      c.events.forEach((ev) => {
+        const item = document.createElement('div'); item.className = 'tl-item';
+        const ts = document.createElement('div'); ts.className = 'tl-ts'; ts.textContent = fmtDate(ev.ts);
+        const desc = document.createElement('div'); desc.textContent = ev.description;
+        item.append(ts, desc);
+        if (ev.evidence) {
+          const pre = document.createElement('div'); pre.className = 'tl-ev'; pre.textContent = ev.evidence;
+          item.appendChild(pre);
+        }
+        tl.appendChild(item);
+      });
+    }
+    body.appendChild(tl);
+
+    const form = document.createElement('form'); form.className = 'body'; form.style.padding = '14px 0 0'; form.style.borderTop = '1px solid var(--line)';
+    const l1 = document.createElement('label'); l1.textContent = 'Add Timeline Event';
+    const dIn = document.createElement('input'); dIn.type = 'text'; dIn.required = true; dIn.placeholder = 'e.g. Blocked attacker IP on perimeter firewall';
+    l1.appendChild(dIn);
+    const l2 = document.createElement('label'); l2.textContent = 'Evidence Notes (optional)';
+    const eIn = document.createElement('textarea'); eIn.placeholder = 'Paste logs, hashes, or command output…';
+    l2.appendChild(eIn);
+    const l3 = document.createElement('label'); l3.textContent = 'Attach Evidence File (optional, max 64 KiB text)';
+    const fIn = document.createElement('input'); fIn.type = 'file';
+    l3.appendChild(fIn);
+    const sub = document.createElement('button'); sub.type = 'submit'; sub.className = 'btn'; sub.textContent = 'Append Event';
+    form.append(l1, l2, l3, sub);
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData();
+      fd.append('description', dIn.value.trim());
+      fd.append('evidence', eIn.value.trim());
+      if (fIn.files && fIn.files[0]) fd.append('file', fIn.files[0], fIn.files[0].name);
+      const r = await fetch('/api/cases/' + c.id + '/events', { method: 'POST', body: fd });
+      if (r.ok) openCase(c.id);
+    });
+    body.appendChild(form);
+  }
+
+  $('#status-save').addEventListener('click', async () => {
+    if (!activeCaseId) return;
+    const r = await fetch('/api/cases/' + activeCaseId + '/status', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: $('#status-select').value }),
+    });
+    if (r.ok) openCase(activeCaseId);
+  });
+
+  $('#create-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const r = await fetch('/api/cases', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: $('#c-title').value.trim(),
+        severity: $('#c-severity').value,
+        description: $('#c-desc').value.trim(),
+        evidence: $('#c-ev').value.trim(),
+      }),
+    });
+    if (r.ok) {
+      const created = await r.json();
+      $('#create-form').reset();
+      openCase(created.id);
+    }
+  });
+
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.get('src_ip')) {
+    $('#c-title').value = 'SSH Alert: ' + (qs.get('rule') || 'ssh-bruteforce') + ' from ' + qs.get('src_ip');
+    if (qs.get('severity')) $('#c-severity').value = qs.get('severity').toLowerCase();
+    $('#c-desc').value = 'Escalated from CROWENOX Log Analyzer alert for source IP ' + qs.get('src_ip') + '.';
+  }
+
+  loadCases();
+})();
+</script>
+</body>
+</html>

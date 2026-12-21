@@ -84,6 +84,9 @@ def init_db(db_path: Path | None = None) -> None:
                     _utc_now().isoformat(),
                 ),
             )
+        from loganalyzer.soc_suite import init_soc_tables
+
+        init_soc_tables(conn)
         conn.commit()
 
 

@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CROWENOX // THREAT INTEL &amp; IOC HUB</title>
+<link rel="icon" type="image/png" href="/static/logo.png">
+<meta name="color-scheme" content="dark">
+<style>
+:root {
+  --bg: #040408; --panel: #0b0b14; --panel-2: #111120; --line: #1e1b33;
+  --text: #f3f1ff; --muted: #8b85a8; --v1: #8b5cf6; --v2: #a855f7; --v3: #c084fc;
+  --white: #ffffff; --green: #22c55e; --amber: #ffb020; --red: #ff3860;
+  --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, "SF Mono", Menlo, "Courier New", monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background:
+    linear-gradient(rgba(139,92,246,.04) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, rgba(139,92,246,.04) 1px, transparent 1px) 0 0 / 40px 40px,
+    radial-gradient(1200px 600px at 80% -10%, rgba(139,92,246,.16), transparent 60%),
+    var(--bg);
+  color: var(--text); font: 14px/1.5 var(--mono);
+}
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.2) 0 1px, transparent 1px 3px); opacity: .35;
+}
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 14px 28px; border-bottom: 1px solid var(--line);
+  background: rgba(4,4,8,.88); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 10;
+}
+.brand-group { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.back-link {
+  padding: 5px 11px; border-radius: 6px; border: 1px solid var(--line); background: rgba(139,92,246,.08);
+  color: var(--v3); font-size: 11px; letter-spacing: .16em; font-weight: 700; text-transform: uppercase;
+}
+.back-link:hover { border-color: var(--v2); color: var(--white); }
+.brand { display: flex; align-items: center; gap: 12px; letter-spacing: .18em; font-weight: 700; }
+.brand-logo { width: 30px; height: 30px; border: 1px solid rgba(192,132,252,.45); border-radius: 6px; background: #000; overflow: hidden; }
+.brand-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.brand b { color: var(--white); } .brand span { color: var(--v3); font-weight: 400; }
+#clock { color: var(--v3); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+main { max-width: 1320px; margin: 0 auto; padding: 24px 28px 56px; display: grid; gap: 22px; }
+.panel { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.panel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 13px 18px; border-bottom: 1px solid var(--line); }
+.panel h2 { margin: 0; font-size: 12px; letter-spacing: .2em; color: var(--white); text-transform: uppercase; }
+.panel h2::before { content: "▍"; color: var(--v2); margin-right: 8px; }
+.note { font-size: 11px; color: var(--muted); }
+.body { padding: 18px; display: grid; gap: 16px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+input[type=text], textarea {
+  width: 100%; background: #07070e; color: var(--white); border: 1px solid var(--line);
+  border-radius: 6px; padding: 10px 12px; font: inherit;
+}
+textarea { min-height: 110px; resize: vertical; }
+input:focus, textarea:focus { border-color: var(--v2); outline: none; box-shadow: 0 0 0 2px rgba(168,85,247,.25); }
+.btn {
+  padding: 10px 18px; border-radius: 6px; border: 1px solid var(--v2);
+  background: linear-gradient(135deg, rgba(139,92,246,.28), rgba(168,85,247,.2));
+  color: var(--white); font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+}
+.btn:hover:not(:disabled) { background: linear-gradient(135deg, var(--v1), var(--v2)); }
+.btn.small { padding: 4px 10px; font-size: 11px; }
+.btn.danger { border-color: rgba(255,56,96,.6); background: rgba(255,56,96,.12); color: #ff8da1; }
+.btn.danger:hover { background: rgba(255,56,96,.28); color: var(--white); }
+
+.result-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.kv { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: #07070e; }
+.kv .k { font-size: 10px; letter-spacing: .16em; color: var(--muted); text-transform: uppercase; }
+.kv .v { font-size: 15px; font-weight: 700; color: var(--white); margin-top: 4px; word-break: break-all; }
+.v-malicious { color: var(--red) !important; }
+.v-suspicious { color: var(--amber) !important; }
+.v-benign { color: var(--green) !important; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 400; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--panel-2); }
+td { padding: 10px 14px; border-bottom: 1px solid rgba(30,27,51,.75); word-break: break-all; }
+.badge { padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; border: 1px solid var(--v2); color: var(--v3); background: rgba(139,92,246,.12); }
+.status { font-size: 12px; color: var(--muted); }
+.status.err { color: var(--red); } .status.ok { color: var(--green); }
+.two-col { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 22px; align-items: start; }
+@media (max-width: 960px) { .two-col, .result-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand-group">
+    <a class="back-link" href="/">&larr; PORTAL</a>
+    <div class="brand">
+      <div class="brand-logo"><img src="/static/logo.png" alt="" onerror="this.style.display='none'"></div>
+      <div><b>CROWENOX</b> <span>// THREAT INTEL &amp; IOC HUB</span></div>
+    </div>
+  </div>
+  <span id="clock">--:--:-- UTC</span>
+</div>
+
+<main>
+  <section class="panel" aria-label="IOC Lookup">
+    <header>
+      <h2>IOC Enrichment Lookup</h2>
+      <span class="note">IP &middot; Domain &middot; URL &middot; MD5 / SHA-1 / SHA-256 / SHA-512 &middot; Correlated with Log Analyzer &amp; Local Blocklist</span>
+    </header>
+    <div class="body">
+      <form id="lookup-form" class="row">
+        <input id="ioc-input" type="text" placeholder="Enter IP (e.g. 203.0.113.5), domain, URL, or file hash…" style="flex:1;min-width:260px" required>
+        <button class="btn" type="submit">Enrich IOC</button>
+      </form>
+      <div id="lookup-status" class="status">Submit an indicator to inspect simulated threat intelligence.</div>
+      <div id="lookup-result" class="result-grid" hidden></div>
+    </div>
+  </section>
+
+  <div class="two-col">
+    <section class="panel" aria-label="IOC Extractor">
+      <header>
+        <h2>IOC Extractor</h2>
+        <span class="note">Extract IPs, domains, URLs &amp; hashes from pasted logs</span>
+      </header>
+      <div class="body">
+        <textarea id="extract-text" placeholder="Paste raw logs, emails, or incident notes here…"></textarea>
+        <div class="row">
+          <button id="extract-btn" class="btn" type="button">Extract IOCs</button>
+          <span id="extract-count" class="note" style="align-self:center"></span>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Type</th><th>Indicator</th><th>Action</th></tr></thead>
+            <tbody id="extract-body"><tr><td colspan="3" style="text-align:center;color:var(--muted);padding:20px">No indicators extracted yet.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Local Blocklist">
+      <header>
+        <h2>Local Blocklist</h2>
+        <span id="bl-note" class="note">Admin-managed indicators</span>
+      </header>
+      <div class="body">
+        <form id="bl-form" class="body" style="padding:0" hidden>
+          <input id="bl-indicator" type="text" placeholder="IP, domain, URL, or hash to block…" required>
+          <input id="bl-reason" type="text" placeholder="Reason (e.g. SSH brute-force campaign)">
+          <button class="btn" type="submit">Add to Blocklist</button>
+          <div id="bl-status" class="status"></div>
+        </form>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Indicator</th><th>Type</th><th>Reason</th><th></th></tr></thead>
+            <tbody id="bl-body"><tr><td colspan="4" style="text-align:center;color:var(--muted);padding:18px">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  let isAdmin = false;
+
+  const tick = () => { $('#clock').textContent = new Date().toISOString().slice(11, 19) + ' UTC'; };
+  tick(); setInterval(tick, 1000);
+
+  function addKv(container, key, val, extraCls) {
+    const d = document.createElement('div'); d.className = 'kv';
+    const k = document.createElement('div'); k.className = 'k'; k.textContent = key;
+    const v = document.createElement('div'); v.className = 'v' + (extraCls ? ' ' + extraCls : ''); v.textContent = String(val);
+    d.append(k, v);
+    container.appendChild(d);
+  }
+
+  async function runLookup(indicator) {
+    const status = $('#lookup-status');
+    const out = $('#lookup-result');
+    status.className = 'status';
+    status.textContent = 'Enriching ' + indicator + ' …';
+    const res = await fetch('/api/threat-intel/lookup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ indicator }),
+    });
+    const body = await res.json().catch(() => null);
+    if (!res.ok) {
+      status.className = 'status err';
+      status.textContent = (body && body.detail) || 'Lookup failed.';
+      out.hidden = true;
+      return;
+    }
+    status.className = 'status ok';
+    status.textContent = 'Enrichment complete for ' + body.indicator;
+    out.replaceChildren();
+    addKv(out, 'Type', body.type.toUpperCase());
+    addKv(out, 'Verdict', body.verdict.toUpperCase(), 'v-' + body.verdict);
+    addKv(out, 'Reputation Score', body.reputation_score + ' / 100', 'v-' + body.verdict);
+    addKv(out, 'Local Blocklist', body.in_blocklist ? 'MATCH (' + (body.blocklist_reason || 'Blocked') + ')' : 'Not listed', body.in_blocklist ? 'v-malicious' : '');
+
+    Object.entries(body.details || {}).forEach(([k, v]) => {
+      const val = Array.isArray(v) ? v.join(', ') : (v === null || v === undefined ? '—' : v);
+      addKv(out, k.replace(/_/g, ' '), val);
+    });
+    out.hidden = false;
+  }
+
+  $('#lookup-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = $('#ioc-input').value.trim();
+    if (val) runLookup(val);
+  });
+
+  $('#extract-btn').addEventListener('click', async () => {
+    const text = $('#extract-text').value;
+    const res = await fetch('/api/threat-intel/extract', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    });
+    if (!res.ok) return;
+    const body = await res.json();
+    $('#extract-count').textContent = body.count + ' indicator(s) found';
+    const tbody = $('#extract-body');
+    tbody.replaceChildren();
+    if (body.iocs.length === 0) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td'); td.colSpan = 3; td.style.textAlign = 'center'; td.style.color = 'var(--muted)'; td.textContent = 'No IOCs detected in text.';
+      tr.appendChild(td); tbody.appendChild(tr); return;
+    }
+    body.iocs.forEach((ioc) => {
+      const tr = document.createElement('tr');
+      const tdT = document.createElement('td');
+      const b = document.createElement('span'); b.className = 'badge'; b.textContent = ioc.type; tdT.appendChild(b);
+      const tdV = document.createElement('td'); tdV.textContent = ioc.value;
+      const tdA = document.createElement('td');
+      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn small'; btn.textContent = 'Lookup';
+      btn.addEventListener('click', () => { $('#ioc-input').value = ioc.value; runLookup(ioc.value); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      tdA.appendChild(btn);
+      tr.append(tdT, tdV, tdA);
+      tbody.appendChild(tr);
+    });
+  });
+
+  async function loadBlocklist() {
+    const res = await fetch('/api/threat-intel/blocklist');
+    if (!res.ok) return;
+    const data = await res.json();
+    const tbody = $('#bl-body');
+    tbody.replaceChildren();
+    if (data.items.length === 0) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td'); td.colSpan = 4; td.style.textAlign = 'center'; td.style.color = 'var(--muted)'; td.textContent = 'Blocklist is empty.';
+      tr.appendChild(td); tbody.appendChild(tr); return;
+    }
+    data.items.forEach((item) => {
+      const tr = document.createElement('tr');
+      const tdI = document.createElement('td'); tdI.textContent = item.indicator;
+      const tdK = document.createElement('td'); tdK.textContent = item.kind.toUpperCase();
+      const tdR = document.createElement('td'); tdR.textContent = item.reason;
+      const tdA = document.createElement('td');
+      if (isAdmin) {
+        const del = document.createElement('button'); del.type = 'button'; del.className = 'btn small danger'; del.textContent = 'Remove';
+        del.addEventListener('click', async () => {
+          await fetch('/api/threat-intel/blocklist/' + item.id, { method: 'DELETE' });
+          loadBlocklist();
+        });
+        tdA.appendChild(del);
+      }
+      tr.append(tdI, tdK, tdR, tdA);
+      tbody.appendChild(tr);
+    });
+  }
+
+  $('#bl-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const st = $('#bl-status');
+    const res = await fetch('/api/threat-intel/blocklist', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ indicator: $('#bl-indicator').value.trim(), reason: $('#bl-reason').value.trim() }),
+    });
+    const body = await res.json().catch(() => null);
+    if (!res.ok) {
+      st.className = 'status err'; st.textContent = (body && body.detail) || 'Failed to add.'; return;
+    }
+    st.className = 'status ok'; st.textContent = 'Added ' + body.indicator + ' to blocklist.';
+    $('#bl-form').reset();
+    loadBlocklist();
+  });
+
+  fetch('/me')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((u) => {
+      isAdmin = Boolean(u && u.role === 'admin');
+      $('#bl-form').hidden = !isAdmin;
+      loadBlocklist();
+    });
+
+  const qIoc = new URLSearchParams(window.location.search).get('ioc');
+  if (qIoc) {
+    $('#ioc-input').value = qIoc;
+    runLookup(qIoc);
+  }
+})();
+</script>
+</body>
+</html>

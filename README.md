@@ -8,6 +8,9 @@ Local cybersecurity operations portal and CLI built with FastAPI, SQLite, and va
 - **Port Scanner (`/tools/port-scanner`)** — Fast TCP port scanner restricted to allowlisted local targets (`127.0.0.1`, `localhost`, `::1`).
 - **Hash Checker (`/tools/hash-checker`)** — Offline MD5, SHA-1, SHA-256, and SHA-512 calculator for text and files with constant-time reference hash verification and JSON/PDF export.
 - **Password Strength (`/tools/password-strength`)** — Local password entropy, offline crack-time estimator, weak pattern detector, and recommendations with JSON/PDF export (passwords are never stored or logged).
+- **Threat Intel & IOC Hub (`/tools/threat-intel`)** — Enrich IPs, domains, URLs, and file hashes (correlated with Log Analyzer alerts and an admin-managed SQLite blocklist) plus regex-based IOC extraction from raw text/logs.
+- **Incident Response Case Manager (`/cases`)** — SQLite-backed incident tracking with severity/status workflows (`open`/`contained`/`closed`), chronological timelines, text/file evidence attachments, alert escalation from Log Analyzer, and role-based case visibility.
+- **CTF Challenge Arena (`/arena` or `/ctf`)** — 10 seeded challenges across 5 categories (`logs`, `web`, `crypto`, `forensics`, `networking`) with SHA-256 hashed flags, duplicate-solve prevention, per-user scoring, and a live leaderboard.
 
 ## CROWENOX Cybersecurity Academy (`/academy`)
 

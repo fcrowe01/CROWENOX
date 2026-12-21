@@ -420,9 +420,15 @@ td.num { font-variant-numeric: tabular-nums; }
       const tr = el('tr', state.selected === i ? 'sel' : '');
       const sev = el('td'); sev.appendChild(el('span', 'sev sev-' + a.severity, a.severity.toUpperCase()));
       const users = el('td', 'users', a.users.join(', ') || '—'); users.title = a.users.join(', ');
-      const act = el('td'); const btn = el('button', 'btn alt small', 'Evidence'); btn.type = 'button';
+      const act = el('td');
+      act.style.display = 'flex'; act.style.gap = '6px';
+      const btn = el('button', 'btn alt small', 'Evidence'); btn.type = 'button';
       btn.addEventListener('click', () => selectAlert(i));
-      act.appendChild(btn);
+      const enrich = el('a', 'btn alt small', 'Enrich');
+      enrich.href = '/tools/threat-intel?ioc=' + encodeURIComponent(a.src_ip);
+      const openCase = el('a', 'btn alt small', 'Case');
+      openCase.href = '/cases?src_ip=' + encodeURIComponent(a.src_ip) + '&rule=' + encodeURIComponent(a.rule_id) + '&severity=' + encodeURIComponent(a.severity);
+      act.append(btn, enrich, openCase);
       tr.append(sev, el('td', 'num', fmtTime(a.ts)), el('td', null, a.rule_id), el('td', 'ip', a.src_ip),
                 el('td', 'num', a.count + ' / ' + a.window_seconds + 's'), users, act);
       tr.addEventListener('dblclick', () => selectAlert(i));

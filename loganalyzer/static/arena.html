@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CROWENOX // CTF ARENA</title>
+<link rel="icon" type="image/png" href="/static/logo.png">
+<meta name="color-scheme" content="dark">
+<style>
+:root {
+  --bg: #040408; --panel: #0b0b14; --panel-2: #111120; --line: #1e1b33;
+  --text: #f3f1ff; --muted: #8b85a8; --v1: #8b5cf6; --v2: #a855f7; --v3: #c084fc;
+  --white: #ffffff; --green: #22c55e; --amber: #ffb020; --red: #ff3860;
+  --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, "SF Mono", Menlo, "Courier New", monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background:
+    linear-gradient(rgba(139,92,246,.04) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, rgba(139,92,246,.04) 1px, transparent 1px) 0 0 / 40px 40px,
+    radial-gradient(1200px 600px at 80% -10%, rgba(139,92,246,.18), transparent 60%),
+    var(--bg);
+  color: var(--text); font: 14px/1.5 var(--mono);
+}
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.2) 0 1px, transparent 1px 3px); opacity: .35;
+}
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 14px 28px; border-bottom: 1px solid var(--line);
+  background: rgba(4,4,8,.88); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 10;
+}
+.brand-group { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.back-link {
+  padding: 5px 11px; border-radius: 6px; border: 1px solid var(--line); background: rgba(139,92,246,.08);
+  color: var(--v3); font-size: 11px; letter-spacing: .16em; font-weight: 700; text-transform: uppercase;
+}
+.back-link:hover { border-color: var(--v2); color: var(--white); }
+.brand { display: flex; align-items: center; gap: 12px; letter-spacing: .18em; font-weight: 700; }
+.brand-logo { width: 30px; height: 30px; border: 1px solid rgba(192,132,252,.45); border-radius: 6px; background: #000; overflow: hidden; }
+.brand-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.brand b { color: var(--white); } .brand span { color: var(--v3); font-weight: 400; }
+.score-pill {
+  padding: 5px 14px; border-radius: 999px; border: 1px solid var(--v3);
+  background: linear-gradient(135deg, rgba(139,92,246,.28), rgba(168,85,247,.2));
+  color: var(--white); font-size: 12px; font-weight: 800; letter-spacing: .14em;
+}
+
+main { max-width: 1360px; margin: 0 auto; padding: 24px 28px 56px; display: grid; gap: 22px; }
+.toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding: 14px 18px; border-radius: 10px; border: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+}
+.filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.fbtn {
+  padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: transparent;
+  color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+}
+.fbtn[aria-pressed=true] { border-color: var(--v2); background: rgba(139,92,246,.22); color: var(--white); }
+
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.card {
+  border: 1px solid var(--line); border-radius: 12px; padding: 20px;
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  display: grid; gap: 12px;
+}
+.card.solved { border-color: rgba(34,197,94,.5); }
+.card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pts { font-weight: 800; color: var(--v3); letter-spacing: .1em; }
+.badge { padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; border: 1px solid currentColor; }
+.b-cat { color: var(--v3); background: rgba(139,92,246,.12); }
+.b-solved { color: var(--green); background: rgba(34,197,94,.12); }
+.flag-row { display: flex; gap: 8px; }
+input[type=text] {
+  flex: 1; background: #07070e; color: var(--white); border: 1px solid var(--line);
+  border-radius: 6px; padding: 8px 11px; font: inherit; font-size: 13px;
+}
+.btn {
+  padding: 8px 14px; border-radius: 6px; border: 1px solid var(--v2);
+  background: rgba(139,92,246,.18); color: var(--white);
+  font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+}
+.btn:hover:not(:disabled) { background: linear-gradient(135deg, var(--v1), var(--v2)); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.hint { font-size: 12px; color: #ffd07a; }
+.msg { font-size: 12px; }
+.msg.ok { color: var(--green); } .msg.err { color: var(--red); }
+
+.panel { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.panel > header { padding: 13px 18px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+.panel h2 { margin: 0; font-size: 12px; letter-spacing: .2em; color: var(--white); text-transform: uppercase; }
+.panel h2::before { content: "▍"; color: var(--v2); margin-right: 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 400; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel-2); }
+td { padding: 10px 16px; border-bottom: 1px solid rgba(30,27,51,.75); }
+@media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand-group">
+    <a class="back-link" href="/">&larr; PORTAL</a>
+    <a class="back-link" href="/academy">ACADEMY LAB</a>
+    <div class="brand">
+      <div class="brand-logo"><img src="/static/logo.png" alt="" onerror="this.style.display='none'"></div>
+      <div><b>CROWENOX</b> <span>// CTF CHALLENGE ARENA</span></div>
+    </div>
+  </div>
+  <div style="display:flex;gap:14px;align-items:center">
+    <span id="user-score" class="score-pill">0 PTS &middot; 0 / 10</span>
+    <span id="clock" style="color:var(--v3);font-size:12px">--:--:-- UTC</span>
+  </div>
+</div>
+
+<main>
+  <div class="toolbar">
+    <div class="filters" role="group" aria-label="Category filter">
+      <button class="fbtn" type="button" data-cat="all" aria-pressed="true">All</button>
+      <button class="fbtn" type="button" data-cat="logs" aria-pressed="false">Logs</button>
+      <button class="fbtn" type="button" data-cat="web" aria-pressed="false">Web</button>
+      <button class="fbtn" type="button" data-cat="crypto" aria-pressed="false">Crypto</button>
+      <button class="fbtn" type="button" data-cat="forensics" aria-pressed="false">Forensics</button>
+      <button class="fbtn" type="button" data-cat="networking" aria-pressed="false">Networking</button>
+    </div>
+    <div class="filters" role="group" aria-label="Difficulty filter">
+      <button class="fbtn" type="button" data-diff="all" aria-pressed="true">Any Level</button>
+      <button class="fbtn" type="button" data-diff="Beginner" aria-pressed="false">Beginner</button>
+      <button class="fbtn" type="button" data-diff="Intermediate" aria-pressed="false">Intermediate</button>
+      <button class="fbtn" type="button" data-diff="Advanced" aria-pressed="false">Advanced</button>
+    </div>
+  </div>
+
+  <section id="challenges-grid" class="grid" aria-label="CTF Challenges"></section>
+
+  <section class="panel" aria-label="Leaderboard">
+    <header>
+      <h2>Arena Leaderboard</h2>
+      <span style="font-size:11px;color:var(--muted)">Top operators ranked by points &amp; solves</span>
+    </header>
+    <table>
+      <thead><tr><th>Rank</th><th>Operator</th><th>Role</th><th>Solves</th><th>Score</th></tr></thead>
+      <tbody id="lb-body"><tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px">Loading leaderboard…</td></tr></tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  let allChallenges = [];
+  let activeCat = 'all';
+  let activeDiff = 'all';
+
+  const tick = () => { $('#clock').textContent = new Date().toISOString().slice(11, 19) + ' UTC'; };
+  tick(); setInterval(tick, 1000);
+
+  function renderChallenges() {
+    const grid = $('#challenges-grid');
+    grid.replaceChildren();
+    const list = allChallenges.filter((c) => {
+      if (activeCat !== 'all' && c.category !== activeCat) return false;
+      if (activeDiff !== 'all' && c.difficulty !== activeDiff) return false;
+      return true;
+    });
+    list.forEach((c) => {
+      const card = document.createElement('article');
+      card.className = 'card' + (c.solved ? ' solved' : '');
+
+      const top = document.createElement('div'); top.className = 'card-top';
+      const title = document.createElement('strong'); title.style.color = 'var(--white)'; title.textContent = c.id + ' — ' + c.title;
+      const right = document.createElement('div'); right.style.display = 'flex'; right.style.gap = '6px'; right.style.alignItems = 'center';
+      const cat = document.createElement('span'); cat.className = 'badge b-cat'; cat.textContent = c.category + ' · ' + c.difficulty;
+      const pts = document.createElement('span'); pts.className = 'pts'; pts.textContent = c.points + ' PTS';
+      right.append(cat, pts);
+      if (c.solved) {
+        const s = document.createElement('span'); s.className = 'badge b-solved'; s.textContent = '✔ SOLVED';
+        right.appendChild(s);
+      }
+      top.append(title, right);
+
+      const desc = document.createElement('div'); desc.style.color = 'var(--muted)'; desc.style.fontSize = '13px'; desc.textContent = c.description;
+      const hint = document.createElement('div'); hint.className = 'hint'; hint.hidden = true; hint.textContent = 'Hint: ' + c.hint;
+      const msg = document.createElement('div'); msg.className = 'msg';
+
+      const form = document.createElement('form'); form.className = 'flag-row';
+      const inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = 'CROWENOX{...}'; inp.disabled = c.solved;
+      const sub = document.createElement('button'); sub.type = 'submit'; sub.className = 'btn'; sub.textContent = c.solved ? 'Solved' : 'Submit'; sub.disabled = c.solved;
+      const hbtn = document.createElement('button'); hbtn.type = 'button'; hbtn.className = 'btn'; hbtn.textContent = 'Hint';
+      hbtn.addEventListener('click', () => { hint.hidden = !hint.hidden; });
+      form.append(inp, sub, hbtn);
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const flag = inp.value.trim();
+        if (!flag) return;
+        const r = await fetch('/api/arena/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ challenge_id: c.id, flag }),
+        });
+        const body = await r.json().catch(() => null);
+        if (r.ok && body && body.correct) {
+          msg.className = 'msg ok'; msg.textContent = body.message;
+          loadArena();
+        } else {
+          msg.className = 'msg err'; msg.textContent = (body && (body.message || body.detail)) || 'Incorrect flag.';
+        }
+      });
+
+      card.append(top, desc, hint, form, msg);
+      grid.appendChild(card);
+    });
+  }
+
+  async function loadArena() {
+    const [chRes, lbRes] = await Promise.all([fetch('/api/arena/challenges'), fetch('/api/arena/leaderboard')]);
+    if (chRes.ok) {
+      const data = await chRes.json();
+      allChallenges = data.challenges;
+      $('#user-score').textContent = data.score + ' PTS · ' + data.solved_count + ' / ' + data.total_count;
+      renderChallenges();
+    }
+    if (lbRes.ok) {
+      const lb = (await lbRes.json()).leaderboard;
+      const tbody = $('#lb-body');
+      tbody.replaceChildren();
+      if (lb.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td'); td.colSpan = 5; td.style.textAlign = 'center'; td.style.color = 'var(--muted)'; td.style.padding = '20px'; td.textContent = 'No solves yet. Capture the first flag!';
+        tr.appendChild(td); tbody.appendChild(tr); return;
+      }
+      lb.forEach((row, i) => {
+        const tr = document.createElement('tr');
+        const cells = ['#' + (i + 1), row.username, row.role.toUpperCase(), String(row.solves), row.score + ' PTS'];
+        cells.forEach((txt) => { const td = document.createElement('td'); td.textContent = txt; tr.appendChild(td); });
+        tbody.appendChild(tr);
+      });
+    }
+  }
+
+  document.querySelectorAll('[data-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeCat = btn.dataset.cat;
+      document.querySelectorAll('[data-cat]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      renderChallenges();
+    });
+  });
+  document.querySelectorAll('[data-diff]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeDiff = btn.dataset.diff;
+      document.querySelectorAll('[data-diff]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      renderChallenges();
+    });
+  });
+
+  loadArena();
+})();
+</script>
+</body>
+</html>
