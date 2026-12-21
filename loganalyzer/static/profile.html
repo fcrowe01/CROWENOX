@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CROWENOX // OPERATOR PROFILE</title>
+<link rel="icon" type="image/png" href="/static/logo.png">
+<meta name="color-scheme" content="dark">
+<style>
+:root {
+  --bg: #040408; --panel: #0b0b14; --panel-2: #111120; --line: #1e1b33;
+  --text: #f3f1ff; --muted: #8b85a8; --v1: #8b5cf6; --v2: #a855f7; --v3: #c084fc;
+  --white: #ffffff; --green: #22c55e; --red: #ff3860;
+  --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, "SF Mono", Menlo, "Courier New", monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background:
+    linear-gradient(rgba(139,92,246,.04) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, rgba(139,92,246,.04) 1px, transparent 1px) 0 0 / 40px 40px,
+    radial-gradient(1100px 560px at 80% -10%, rgba(139,92,246,.18), transparent 60%),
+    var(--bg);
+  color: var(--text); font: 14px/1.5 var(--mono);
+}
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.2) 0 1px, transparent 1px 3px); opacity: .35;
+}
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 14px 28px; border-bottom: 1px solid var(--line);
+  background: rgba(4,4,8,.88); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 10;
+}
+.brand-group { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.back-link {
+  padding: 5px 11px; border-radius: 6px; border: 1px solid var(--line); background: rgba(139,92,246,.08);
+  color: var(--v3); font-size: 11px; letter-spacing: .16em; font-weight: 700; text-transform: uppercase;
+}
+.back-link:hover { border-color: var(--v2); color: var(--white); }
+.brand { display: flex; align-items: center; gap: 12px; letter-spacing: .18em; font-weight: 700; }
+.brand-logo { width: 30px; height: 30px; border: 1px solid rgba(192,132,252,.45); border-radius: 6px; background: #000; overflow: hidden; }
+.brand-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.brand b { color: var(--white); } .brand span { color: var(--v3); font-weight: 400; }
+#clock { color: var(--v3); font-size: 12px; font-variant-numeric: tabular-nums; }
+main { max-width: 960px; margin: 0 auto; padding: 28px 24px 52px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+.panel { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.panel > header { padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.panel h2 { margin: 0; font-size: 12px; letter-spacing: .2em; color: var(--white); text-transform: uppercase; }
+.panel h2::before { content: "▍"; color: var(--v2); margin-right: 8px; }
+.body { padding: 20px; display: grid; gap: 14px; }
+.info-row { display: grid; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid rgba(30,27,51,.8); }
+.info-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.info-label { font-size: 11px; letter-spacing: .16em; color: var(--muted); text-transform: uppercase; }
+.info-val { font-size: 15px; color: var(--white); font-weight: 700; }
+label { display: grid; gap: 6px; font-size: 11px; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; }
+input { width: 100%; background: #07070e; color: var(--white); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; font: inherit; }
+input:focus { border-color: var(--v2); outline: none; box-shadow: 0 0 0 2px rgba(168,85,247,.25); }
+.btn { background: linear-gradient(135deg, var(--v1), var(--v2)); border: 1px solid var(--v3); color: var(--white); border-radius: 6px; padding: 10px 18px; font-weight: 800; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; }
+.btn:hover:not(:disabled) { filter: brightness(1.08); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.msg { display: none; padding: 10px 12px; border-radius: 6px; font-size: 12px; }
+.msg.ok { display: block; color: var(--green); background: rgba(34,197,94,.12); border: 1px solid rgba(34,197,94,.45); }
+.msg.err { display: block; color: #ff8da1; background: rgba(255,56,96,.12); border: 1px solid rgba(255,56,96,.45); }
+@media (max-width: 780px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand-group">
+    <a class="back-link" href="/">&larr; PORTAL</a>
+    <div class="brand">
+      <div class="brand-logo"><img src="/static/logo.png" alt="" onerror="this.style.display='none'"></div>
+      <div><b>CROWENOX</b> <span>// PROFILE</span></div>
+    </div>
+  </div>
+  <span id="clock">--:--:-- UTC</span>
+</div>
+
+<main>
+  <section class="panel" aria-label="Account details">
+    <header><h2>Operator Identity</h2></header>
+    <div class="body">
+      <div class="info-row"><span class="info-label">Username</span><span id="p-user" class="info-val">—</span></div>
+      <div class="info-row"><span class="info-label">Role</span><span id="p-role" class="info-val">—</span></div>
+      <div class="info-row"><span class="info-label">Email</span><span id="p-email" class="info-val">—</span></div>
+      <div class="info-row"><span class="info-label">Registered (UTC)</span><span id="p-created" class="info-val">—</span></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Change password">
+    <header><h2>Change Password</h2></header>
+    <form id="pw-form" class="body">
+      <div id="msg" class="msg" role="status" aria-live="polite"></div>
+      <label>Current Password
+        <input id="cur-pw" type="password" autocomplete="current-password" required>
+      </label>
+      <label>New Password (min 6 characters)
+        <input id="new-pw" type="password" autocomplete="new-password" minlength="6" required>
+      </label>
+      <label>Confirm New Password
+        <input id="confirm-pw" type="password" autocomplete="new-password" minlength="6" required>
+      </label>
+      <button id="save-btn" class="btn" type="submit">Update Password</button>
+    </form>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const tick = () => { $('#clock').textContent = new Date().toISOString().slice(11, 19) + ' UTC'; };
+  tick(); setInterval(tick, 1000);
+
+  fetch('/me')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((u) => {
+      if (!u) { window.location.href = '/login'; return; }
+      $('#p-user').textContent = u.username;
+      $('#p-role').textContent = u.role.toUpperCase();
+      $('#p-email').textContent = u.email || 'Not set';
+      const d = new Date(u.created_at);
+      $('#p-created').textContent = isNaN(d) ? String(u.created_at) : d.toISOString().slice(0, 19).replace('T', ' ');
+    });
+
+  $('#pw-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('#msg');
+    msg.className = 'msg';
+    const current_password = $('#cur-pw').value;
+    const new_password = $('#new-pw').value;
+    const confirm = $('#confirm-pw').value;
+    if (new_password !== confirm) {
+      msg.textContent = 'New passwords do not match.';
+      msg.className = 'msg err';
+      return;
+    }
+    $('#save-btn').disabled = true;
+    try {
+      const res = await fetch('/api/profile/password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ current_password, new_password }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        msg.textContent = (body && body.detail) || 'Password update failed.';
+        msg.className = 'msg err';
+        return;
+      }
+      msg.textContent = 'Password updated successfully.';
+      msg.className = 'msg ok';
+      $('#pw-form').reset();
+    } finally {
+      $('#save-btn').disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>

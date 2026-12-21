@@ -14,8 +14,8 @@ DB_PATH = Path(os.getenv("CROWENOX_DB_PATH", "crowenox.db"))
 SESSION_COOKIE_NAME = "crowenox_session"
 SESSION_TTL_SECONDS = 24 * 60 * 60  # 24 hours
 
-DEFAULT_ADMIN_USERNAME = "CROWE"
-DEFAULT_ADMIN_PASSWORD = "@crowe.3525"
+DEFAULT_ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "CROWE")
+DEFAULT_ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "@crowe.3525")
 
 RATE_LIMIT_MAX_ATTEMPTS = 5
 RATE_LIMIT_WINDOW_SECONDS = 60.0
@@ -190,6 +190,72 @@ def delete_session(token: str | None, db_path: Path | None = None) -> None:
         return
     with _connect(db_path) as conn:
         conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
+        conn.commit()
+
+
+def list_users(db_path: Path | None = None) -> list[dict]:
+    with _connect(db_path) as conn:
+        rows = conn.execute(
+            "SELECT id, username, email, role, created_at FROM users ORDER BY id ASC"
+        ).fetchall()
+    return [
+        {
+            "id": r["id"],
+            "username": r["username"],
+            "email": r["email"],
+            "role": r["role"],
+            "created_at": r["created_at"],
+        }
+        for r in rows
+    ]
+
+
+def delete_user(user_id: int, db_path: Path | None = None) -> bool:
+    with _connect(db_path) as conn:
+        cur = conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+        conn.commit()
+        return cur.rowcount > 0
+
+
+def toggle_user_role(user_id: int, db_path: Path | None = None) -> dict | None:
+    with _connect(db_path) as conn:
+        row = conn.execute(
+            "SELECT id, username, email, role, created_at FROM users WHERE id = ?", (user_id,)
+        ).fetchone()
+        if row is None:
+            return None
+        new_role = "user" if row["role"] == "admin" else "admin"
+        conn.execute("UPDATE users SET role = ? WHERE id = ?", (new_role, user_id))
+        conn.commit()
+        return {
+            "id": row["id"],
+            "username": row["username"],
+            "email": row["email"],
+            "role": new_role,
+            "created_at": row["created_at"],
+        }
+
+
+def change_password(
+    user_id: int,
+    current_password: str,
+    new_password: str,
+    db_path: Path | None = None,
+) -> None:
+    if not current_password or not new_password:
+        raise ValueError("Current and new passwords are required")
+    if len(new_password) < 6:
+        raise ValueError("New password must be at least 6 characters long")
+    if current_password == new_password:
+        raise ValueError("New password must be different from the current password")
+    with _connect(db_path) as conn:
+        row = conn.execute("SELECT password_hash FROM users WHERE id = ?", (user_id,)).fetchone()
+        if row is None or not verify_password(current_password, row["password_hash"]):
+            raise PermissionError("Current password is incorrect")
+        conn.execute(
+            "UPDATE users SET password_hash = ? WHERE id = ?",
+            (hash_password(new_password), user_id),
+        )
         conn.commit()
 
 

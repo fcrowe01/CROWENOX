@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CROWENOX // ADMIN PANEL</title>
+<link rel="icon" type="image/png" href="/static/logo.png">
+<meta name="color-scheme" content="dark">
+<style>
+:root {
+  --bg: #040408; --panel: #0b0b14; --panel-2: #111120; --line: #1e1b33;
+  --text: #f3f1ff; --muted: #8b85a8; --v1: #8b5cf6; --v2: #a855f7; --v3: #c084fc;
+  --white: #ffffff; --green: #22c55e; --red: #ff3860;
+  --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, "SF Mono", Menlo, "Courier New", monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background:
+    linear-gradient(rgba(139,92,246,.04) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, rgba(139,92,246,.04) 1px, transparent 1px) 0 0 / 40px 40px,
+    radial-gradient(1100px 560px at 80% -10%, rgba(139,92,246,.18), transparent 60%),
+    var(--bg);
+  color: var(--text); font: 14px/1.5 var(--mono);
+}
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.2) 0 1px, transparent 1px 3px); opacity: .35;
+}
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 14px 28px; border-bottom: 1px solid var(--line);
+  background: rgba(4,4,8,.88); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 10;
+}
+.brand-group { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.back-link {
+  padding: 5px 11px; border-radius: 6px; border: 1px solid var(--line); background: rgba(139,92,246,.08);
+  color: var(--v3); font-size: 11px; letter-spacing: .16em; font-weight: 700; text-transform: uppercase;
+}
+.back-link:hover { border-color: var(--v2); color: var(--white); }
+.brand { display: flex; align-items: center; gap: 12px; letter-spacing: .18em; font-weight: 700; }
+.brand-logo { width: 30px; height: 30px; border: 1px solid rgba(192,132,252,.45); border-radius: 6px; background: #000; overflow: hidden; }
+.brand-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.brand b { color: var(--white); } .brand span { color: var(--v3); font-weight: 400; }
+.sys { display: flex; gap: 18px; align-items: center; color: var(--muted); font-size: 12px; letter-spacing: .1em; }
+#clock { color: var(--v3); font-variant-numeric: tabular-nums; }
+main { max-width: 1200px; margin: 0 auto; padding: 26px 28px 52px; display: grid; gap: 20px; }
+.panel { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.panel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.panel h2 { margin: 0; font-size: 12px; letter-spacing: .2em; color: var(--white); text-transform: uppercase; }
+.panel h2::before { content: "▍"; color: var(--v2); margin-right: 8px; }
+.note { font-size: 11px; color: var(--muted); letter-spacing: .06em; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 400; padding: 11px 16px; border-bottom: 1px solid var(--line); background: var(--panel-2); }
+td { padding: 11px 16px; border-bottom: 1px solid rgba(30,27,51,.75); white-space: nowrap; }
+tbody tr:hover { background: rgba(139,92,246,.07); }
+.role-badge { display: inline-block; padding: 2px 9px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; border: 1px solid currentColor; }
+.role-admin { color: var(--white); background: linear-gradient(135deg, var(--v1), var(--v2)); border-color: var(--v3); }
+.role-user { color: var(--v3); background: rgba(139,92,246,.12); border-color: rgba(192,132,252,.35); }
+.actions { display: flex; gap: 8px; }
+.btn { padding: 5px 12px; border-radius: 5px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; border: 1px solid var(--v2); background: rgba(139,92,246,.14); color: var(--white); }
+.btn:hover:not(:disabled) { background: var(--v1); }
+.btn.danger { border-color: rgba(255,56,96,.6); background: rgba(255,56,96,.1); color: #ff8da1; }
+.btn.danger:hover:not(:disabled) { background: rgba(255,56,96,.25); color: var(--white); }
+.btn:disabled { opacity: .35; cursor: not-allowed; }
+.status { padding: 10px 18px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.status.ok { color: var(--green); } .status.err { color: var(--red); }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand-group">
+    <a class="back-link" href="/">&larr; PORTAL</a>
+    <div class="brand">
+      <div class="brand-logo"><img src="/static/logo.png" alt="" onerror="this.style.display='none'"></div>
+      <div><b>CROWENOX</b> <span>// ADMIN PANEL</span></div>
+    </div>
+  </div>
+  <div class="sys">
+    <span>ROLE: ADMIN</span>
+    <span id="clock">--:--:-- UTC</span>
+  </div>
+</div>
+
+<main>
+  <section class="panel" aria-label="User management">
+    <header>
+      <h2>Operator Accounts</h2>
+      <span id="user-count" class="note">Loading…</span>
+    </header>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Username</th><th>Role</th><th>Created (UTC)</th><th>Actions</th></tr></thead>
+        <tbody id="users-body"><tr><td colspan="5" style="text-align:center;padding:28px;color:var(--muted)">Loading users…</td></tr></tbody>
+      </table>
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite">Ready.</div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  let me = null;
+
+  const tick = () => { $('#clock').textContent = new Date().toISOString().slice(11, 19) + ' UTC'; };
+  tick(); setInterval(tick, 1000);
+
+  function setStatus(cls, msg) {
+    const el = $('#status');
+    el.className = 'status' + (cls ? ' ' + cls : '');
+    el.textContent = msg;
+  }
+
+  function fmtDate(iso) {
+    const d = new Date(iso);
+    return isNaN(d) ? String(iso) : d.toISOString().slice(0, 19).replace('T', ' ');
+  }
+
+  async function loadUsers() {
+    const [meRes, usersRes] = await Promise.all([fetch('/me'), fetch('/api/admin/users')]);
+    if (!usersRes.ok) {
+      window.location.href = '/';
+      return;
+    }
+    me = await meRes.json();
+    const data = await usersRes.json();
+    $('#user-count').textContent = data.users.length + ' total account(s)';
+    const tbody = $('#users-body');
+    tbody.replaceChildren();
+    data.users.forEach((u) => {
+      const isSelf = me && u.id === me.id;
+      const tr = document.createElement('tr');
+
+      const tdId = document.createElement('td'); tdId.textContent = String(u.id);
+      const tdUser = document.createElement('td'); tdUser.textContent = u.username + (isSelf ? ' (you)' : '');
+      const tdRole = document.createElement('td');
+      const badge = document.createElement('span');
+      badge.className = 'role-badge role-' + u.role;
+      badge.textContent = u.role.toUpperCase();
+      tdRole.appendChild(badge);
+      const tdDate = document.createElement('td'); tdDate.textContent = fmtDate(u.created_at);
+
+      const tdAct = document.createElement('td');
+      const wrap = document.createElement('div'); wrap.className = 'actions';
+
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = 'btn';
+      toggleBtn.textContent = u.role === 'admin' ? 'Set User' : 'Set Admin';
+      toggleBtn.disabled = isSelf;
+      toggleBtn.addEventListener('click', async () => {
+        const res = await fetch('/api/admin/users/' + u.id + '/role', { method: 'PATCH' });
+        const body = await res.json().catch(() => null);
+        if (!res.ok) return setStatus('err', (body && body.detail) || 'Role update failed');
+        setStatus('ok', 'Updated role for ' + body.username + ' to ' + body.role.toUpperCase());
+        loadUsers();
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn danger';
+      delBtn.textContent = 'Delete';
+      delBtn.disabled = isSelf;
+      delBtn.addEventListener('click', async () => {
+        const res = await fetch('/api/admin/users/' + u.id, { method: 'DELETE' });
+        const body = await res.json().catch(() => null);
+        if (!res.ok) return setStatus('err', (body && body.detail) || 'Delete failed');
+        setStatus('ok', 'Deleted account ' + u.username);
+        loadUsers();
+      });
+
+      wrap.append(toggleBtn, delBtn);
+      tdAct.appendChild(wrap);
+      tr.append(tdId, tdUser, tdRole, tdDate, tdAct);
+      tbody.appendChild(tr);
+    });
+  }
+
+  loadUsers();
+})();
+</script>
+</body>
+</html>

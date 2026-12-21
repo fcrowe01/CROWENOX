@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CROWENOX // HASH CHECKER</title>
+<link rel="icon" type="image/png" href="/static/logo.png">
 <meta name="color-scheme" content="dark">
 <style>
 :root {
@@ -207,7 +208,11 @@ textarea:focus, input:focus, select:focus { border-color: var(--violet-2); outli
   <section class="panel" aria-label="Hash output">
     <header>
       <h2>Digest Result</h2>
-      <span class="note">Constant-time comparison</span>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="note">Constant-time comparison</span>
+        <button id="export-json" class="btn alt" type="button" disabled>Export JSON</button>
+        <button id="export-pdf" class="btn alt" type="button" disabled>Save PDF</button>
+      </div>
     </header>
     <div class="body">
       <div class="digest-box">
@@ -229,7 +234,7 @@ textarea:focus, input:focus, select:focus { border-color: var(--violet-2); outli
   'use strict';
   const $ = (s) => document.querySelector(s);
   const API = new URL('/api/hash', window.location.origin);
-  const state = { mode: 'text', file: null, digest: '' };
+  const state = { mode: 'text', file: null, digest: '', result: null };
 
   const tick = () => { $('#clock').textContent = new Date().toISOString().slice(11, 19) + ' UTC'; };
   tick(); setInterval(tick, 1000);
@@ -285,9 +290,12 @@ textarea:focus, input:focus, select:focus { border-color: var(--violet-2); outli
         throw new Error(body && typeof body.detail === 'string' ? body.detail : 'Hashing failed (HTTP ' + res.status + ')');
       }
       state.digest = body.digest;
+      state.result = body;
       $('#digest').textContent = body.digest;
       $('#digest').style.color = 'var(--white)';
       $('#copy-btn').disabled = false;
+      $('#export-json').disabled = false;
+      $('#export-pdf').disabled = false;
       $('#out-algo').textContent = body.algorithm;
       $('#out-src').textContent = body.source;
       $('#out-bytes').textContent = Number(body.bytes).toLocaleString('en-US') + ' B';
@@ -320,6 +328,16 @@ textarea:focus, input:focus, select:focus { border-color: var(--violet-2); outli
     }
     setTimeout(() => { $('#copy-btn').textContent = 'Copy'; }, 1200);
   });
+  $('#export-json').addEventListener('click', () => {
+    if (!state.result) return;
+    const blob = new Blob([JSON.stringify(state.result, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'crowenox-hash-report.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  $('#export-pdf').addEventListener('click', () => { if (state.result) window.print(); });
 })();
 </script>
 </body>

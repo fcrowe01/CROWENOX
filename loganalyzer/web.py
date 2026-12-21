@@ -13,11 +13,13 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from loganalyzer import auth
+from loganalyzer import auth, sandbox
 from loganalyzer.detectors.bruteforce import BruteForceDetector
 from loganalyzer.parsers.auth_log import AuthLogParser
 
@@ -87,6 +89,32 @@ class PasswordStrengthRequest(BaseModel):
     password: str = Field(max_length=1024)
 
 
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=1024)
+    new_password: str = Field(min_length=1, max_length=1024)
+
+
+class SandboxExecRequest(BaseModel):
+    command: str = Field(max_length=1000)
+    lesson_id: str | None = Field(default=None, max_length=16)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def custom_http_exception_handler(request: Request, exc: StarletteHTTPException) -> Response:
+    if exc.status_code == 404:
+        path = request.url.path
+        accept = (request.headers.get("accept") or "").lower()
+        is_api = path.startswith("/api/") or path in ("/me", "/analyze")
+        if not is_api and ("text/html" in accept or "*/*" in accept or not accept):
+            return FileResponse(
+                STATIC_DIR / "404.html",
+                status_code=404,
+                media_type="text/html",
+                headers=_HTML_HEADERS,
+            )
+    return await http_exception_handler(request, exc)
+
+
 def _html_page(filename: str) -> FileResponse:
     return FileResponse(STATIC_DIR / filename, media_type="text/html", headers=_HTML_HEADERS)
 
@@ -110,6 +138,13 @@ def require_api_user(request: Request) -> dict:
     user = _current_user_or_none(request)
     if user is None:
         raise HTTPException(401, "Authentication required")
+    return user
+
+
+def require_admin_user(request: Request) -> dict:
+    user = require_api_user(request)
+    if user["role"] != "admin":
+        raise HTTPException(403, "Administrator privileges required")
     return user
 
 
@@ -404,7 +439,13 @@ def logout(request: Request) -> JSONResponse:
 
 @app.get("/me")
 def me(user: Annotated[dict, Depends(require_api_user)]) -> dict:
-    return {"username": user["username"], "role": user["role"], "email": user["email"]}
+    return {
+        "id": user["id"],
+        "username": user["username"],
+        "role": user["role"],
+        "email": user["email"],
+        "created_at": user["created_at"],
+    }
 
 
 # ---------- Protected pages ----------
@@ -413,6 +454,21 @@ def me(user: Annotated[dict, Depends(require_api_user)]) -> dict:
 @app.get("/", include_in_schema=False)
 def portal(request: Request) -> Response:
     return _protected_page(request, "portal.html")
+
+
+@app.get("/admin", include_in_schema=False)
+def admin_page(request: Request) -> Response:
+    user = _current_user_or_none(request)
+    if user is None:
+        return RedirectResponse(url="/login", status_code=303)
+    if user["role"] != "admin":
+        return RedirectResponse(url="/", status_code=303)
+    return _html_page("admin.html")
+
+
+@app.get("/profile", include_in_schema=False)
+def profile_page(request: Request) -> Response:
+    return _protected_page(request, "profile.html")
 
 
 @app.get("/tools/log-analyzer", include_in_schema=False)
@@ -433,6 +489,83 @@ def hash_checker_page(request: Request) -> Response:
 @app.get("/tools/password-strength", include_in_schema=False)
 def password_strength_page(request: Request) -> Response:
     return _protected_page(request, "password_strength.html")
+
+
+@app.get("/academy", include_in_schema=False)
+def academy_course_page(request: Request) -> Response:
+    return _protected_page(request, "academy.html")
+
+
+@app.get("/tools/academy", include_in_schema=False)
+def academy_page(request: Request) -> Response:
+    return _protected_page(request, "academy.html")
+
+
+# ---------- Admin & Profile APIs ----------
+
+
+@app.get("/api/admin/users")
+def admin_list_users(_admin: Annotated[dict, Depends(require_admin_user)]) -> dict:
+    return {"users": auth.list_users()}
+
+
+@app.delete("/api/admin/users/{user_id}")
+def admin_delete_user(user_id: int, admin: Annotated[dict, Depends(require_admin_user)]) -> dict:
+    if user_id == admin["id"]:
+        raise HTTPException(400, "Cannot delete your own account")
+    if not auth.delete_user(user_id):
+        raise HTTPException(404, "User not found")
+    return {"status": "deleted", "id": user_id}
+
+
+@app.patch("/api/admin/users/{user_id}/role")
+def admin_toggle_role(user_id: int, admin: Annotated[dict, Depends(require_admin_user)]) -> dict:
+    if user_id == admin["id"]:
+        raise HTTPException(400, "Cannot change your own role")
+    updated = auth.toggle_user_role(user_id)
+    if updated is None:
+        raise HTTPException(404, "User not found")
+    return updated
+
+
+@app.post("/api/profile/password")
+def profile_change_password(
+    req: ChangePasswordRequest,
+    user: Annotated[dict, Depends(require_api_user)],
+) -> dict:
+    try:
+        auth.change_password(user["id"], req.current_password, req.new_password)
+    except PermissionError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"status": "password_updated"}
+
+
+@app.get("/api/academy/challenges")
+def academy_challenges(_user: Annotated[dict, Depends(require_api_user)]) -> dict:
+    return {"challenges": sandbox.list_challenges()}
+
+
+@app.post("/api/academy/sandbox/exec")
+def academy_sandbox_exec(
+    req: SandboxExecRequest,
+    request: Request,
+    user: Annotated[dict, Depends(require_api_user)],
+) -> dict:
+    key = request.cookies.get(auth.SESSION_COOKIE_NAME) or f"user:{user['id']}"
+    session = sandbox.get_sandbox_session(key)
+    return session.execute(req.command, lesson_id=req.lesson_id)
+
+
+@app.post("/api/academy/sandbox/reset")
+def academy_sandbox_reset(
+    request: Request,
+    user: Annotated[dict, Depends(require_api_user)],
+) -> dict:
+    key = request.cookies.get(auth.SESSION_COOKIE_NAME) or f"user:{user['id']}"
+    session = sandbox.reset_sandbox_session(key)
+    return {"status": "reset", "cwd": session.cwd}
 
 
 # ---------- Protected APIs ----------

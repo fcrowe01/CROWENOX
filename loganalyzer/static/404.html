@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CROWENOX // 404 NOT FOUND</title>
+<link rel="icon" type="image/png" href="/static/logo.png">
+<meta name="color-scheme" content="dark">
+<style>
+:root {
+  --bg: #040408; --panel: #0b0b14; --panel-2: #111120; --line: #1e1b33;
+  --text: #f3f1ff; --muted: #8b85a8; --v1: #8b5cf6; --v2: #a855f7; --v3: #c084fc; --white: #ffffff;
+  --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, "SF Mono", Menlo, "Courier New", monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  min-height: 100vh; display: grid; place-items: center; padding: 24px;
+  background:
+    linear-gradient(rgba(139,92,246,.045) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgba(139,92,246,.045) 1px, transparent 1px) 0 0 / 44px 44px,
+    radial-gradient(800px 460px at 50% 20%, rgba(139,92,246,.22), transparent 60%),
+    var(--bg);
+  color: var(--text); font: 14px/1.6 var(--mono); text-align: center;
+}
+a { color: inherit; text-decoration: none; }
+.box {
+  width: min(500px, 100%); padding: 40px 32px; border-radius: 14px;
+  border: 1px solid rgba(168,85,247,.45);
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  box-shadow: 0 20px 60px rgba(0,0,0,.7), 0 0 40px rgba(139,92,246,.2);
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+}
+.logo { width: 58px; height: 58px; border-radius: 10px; background: #000; border: 1px solid rgba(192,132,252,.45); overflow: hidden; }
+.logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.code {
+  font-size: 64px; font-weight: 900; line-height: 1; letter-spacing: .12em;
+  background: linear-gradient(90deg, var(--v1), var(--v3));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+h1 { margin: 0; font-size: 16px; letter-spacing: .24em; color: var(--white); text-transform: uppercase; }
+p { margin: 0; color: var(--muted); font-size: 13px; }
+.actions { display: flex; gap: 12px; margin-top: 10px; flex-wrap: wrap; justify-content: center; }
+.btn {
+  padding: 10px 20px; border-radius: 6px; border: 1px solid var(--v3);
+  background: linear-gradient(135deg, var(--v1), var(--v2)); color: var(--white);
+  font-size: 12px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase;
+}
+.btn.ghost { background: transparent; border-color: var(--line); color: var(--v3); }
+.btn.ghost:hover { border-color: var(--v2); color: var(--white); }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="logo"><img src="/static/logo.png" alt="CROWENOX" onerror="this.style.display='none'"></div>
+  <div class="code">404</div>
+  <h1>SIGNAL NOT FOUND</h1>
+  <p>The requested CROWENOX sector or endpoint does not exist.</p>
+  <div class="actions">
+    <a class="btn" href="/">Return to Portal</a>
+    <a class="btn ghost" href="/login">Operator Login</a>
+  </div>
+</div>
+</body>
+</html>

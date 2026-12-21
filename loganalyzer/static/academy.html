@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CROWENOX // CYBERSECURITY ACADEMY</title>
+<link rel="icon" type="image/png" href="/static/logo.png">
+<meta name="color-scheme" content="dark">
+<style>
+:root {
+  --bg: #040408; --panel: #0b0b14; --panel-2: #111120; --line: #1e1b33;
+  --text: #f3f1ff; --muted: #8b85a8; --v1: #8b5cf6; --v2: #a855f7; --v3: #c084fc;
+  --white: #ffffff; --green: #22c55e; --amber: #ffb020; --red: #ff3860;
+  --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, "SF Mono", Menlo, "Courier New", monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background:
+    linear-gradient(rgba(139,92,246,.04) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, rgba(139,92,246,.04) 1px, transparent 1px) 0 0 / 40px 40px,
+    radial-gradient(1200px 600px at 80% -10%, rgba(139,92,246,.18), transparent 60%),
+    radial-gradient(900px 520px at -10% 100%, rgba(168,85,247,.12), transparent 60%),
+    var(--bg);
+  color: var(--text); font: 14px/1.6 var(--mono);
+  -webkit-font-smoothing: antialiased;
+}
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.2) 0 1px, transparent 1px 3px); opacity: .35;
+}
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--v3); outline-offset: 2px; }
+
+/* ---------- topbar ---------- */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 14px 28px; border-bottom: 1px solid var(--line);
+  background: rgba(4,4,8,.9); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 20;
+}
+.brand-group { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.back-link {
+  padding: 5px 11px; border-radius: 6px; border: 1px solid var(--line); background: rgba(139,92,246,.08);
+  color: var(--v3); font-size: 11px; letter-spacing: .16em; font-weight: 700; text-transform: uppercase;
+}
+.back-link:hover { border-color: var(--v2); color: var(--white); box-shadow: 0 0 14px rgba(139,92,246,.35); }
+.brand { display: flex; align-items: center; gap: 12px; letter-spacing: .18em; font-weight: 700; }
+.brand-logo { width: 32px; height: 32px; border: 1px solid rgba(192,132,252,.45); border-radius: 6px; background: #000; overflow: hidden; box-shadow: 0 0 14px rgba(139,92,246,.45); }
+.brand-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.brand b { color: var(--white); } .brand span { color: var(--v3); font-weight: 400; }
+.sys { display: flex; align-items: center; gap: 18px; font-size: 12px; letter-spacing: .1em; color: var(--muted); }
+.progress-pill {
+  padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(168,85,247,.45);
+  background: rgba(139,92,246,.14); color: var(--white); font-weight: 700; font-size: 11px; letter-spacing: .14em;
+}
+#clock { color: var(--v3); font-variant-numeric: tabular-nums; }
+
+/* ---------- course hero ---------- */
+.course-hero {
+  max-width: 1400px; margin: 0 auto; padding: 34px 28px 20px;
+}
+.hero-box {
+  border: 1px solid rgba(168,85,247,.38); border-radius: 14px; padding: 28px 30px;
+  background: linear-gradient(135deg, rgba(17,17,32,.95), rgba(11,11,20,.96));
+  box-shadow: 0 16px 48px rgba(0,0,0,.55), 0 0 32px rgba(139,92,246,.16);
+  display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr); gap: 28px; align-items: center;
+}
+.eyebrow {
+  display: inline-block; padding: 4px 12px; border-radius: 4px;
+  border: 1px solid rgba(192,132,252,.35); background: rgba(139,92,246,.1);
+  color: var(--v3); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; margin-bottom: 12px;
+}
+.hero-box h1 { margin: 0; font-size: clamp(24px, 3.2vw, 38px); letter-spacing: .08em; color: var(--white); text-transform: uppercase; line-height: 1.12; }
+.hero-box h1 span { color: var(--v3); }
+.hero-box p { margin: 12px 0 0; color: var(--muted); font-size: 13px; max-width: 68ch; }
+.course-stats {
+  border: 1px solid var(--line); border-radius: 10px; padding: 18px; background: rgba(4,4,8,.7);
+  display: grid; gap: 12px;
+}
+.stat-head { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.stat-head b { color: var(--white); }
+.bar-track { height: 10px; border-radius: 999px; background: #07070e; border: 1px solid var(--line); overflow: hidden; }
+.bar-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--v1), var(--v3)); transition: width .25s ease; }
+.stat-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 11px; color: var(--muted); }
+.btn-reset {
+  background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 5px;
+  padding: 4px 10px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+}
+.btn-reset:hover { border-color: var(--v2); color: var(--white); }
+
+.ethics-global {
+  margin-top: 16px; padding: 12px 16px; border-radius: 8px;
+  border: 1px solid rgba(255,176,32,.4); background: rgba(255,176,32,.07);
+  color: #ffd07a; font-size: 12px;
+}
+.ethics-global b { color: var(--amber); letter-spacing: .14em; text-transform: uppercase; margin-right: 8px; }
+
+/* ---------- main layout ---------- */
+.shell {
+  max-width: 1400px; margin: 0 auto; padding: 8px 28px 64px;
+  display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: start;
+}
+
+/* ---------- sidebar ---------- */
+.sidebar {
+  position: sticky; top: 76px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  padding: 18px; display: grid; gap: 16px;
+  max-height: calc(100vh - 96px); overflow-y: auto;
+}
+.side-title { font-size: 11px; letter-spacing: .2em; color: var(--v3); text-transform: uppercase; font-weight: 700; }
+.search {
+  width: 100%; background: #07070e; color: var(--white); border: 1px solid var(--line); border-radius: 6px;
+  padding: 9px 12px; font: inherit; font-size: 12px;
+}
+.search:focus { border-color: var(--v2); outline: none; box-shadow: 0 0 0 2px rgba(168,85,247,.25); }
+.level-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.filter-btn {
+  padding: 7px 8px; border-radius: 6px; border: 1px solid var(--line); background: transparent;
+  color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+}
+.filter-btn[aria-pressed=true] { border-color: var(--v2); background: rgba(139,92,246,.22); color: var(--white); }
+
+.syllabus { display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 14px; }
+.syl-group { display: grid; gap: 6px; }
+.syl-head {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--white);
+}
+.syl-head span { color: var(--v3); font-weight: 400; }
+.syl-links { display: grid; gap: 3px; }
+.syl-link {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 5px 8px; border-radius: 5px; font-size: 12px; color: var(--muted);
+  transition: background .12s, color .12s;
+}
+.syl-link:hover { background: rgba(139,92,246,.12); color: var(--white); }
+.syl-link .chk { color: var(--green); font-weight: 700; }
+
+/* ---------- curriculum ---------- */
+.curriculum { display: grid; gap: 32px; min-width: 0; }
+.level-section { display: grid; gap: 18px; scroll-margin-top: 84px; }
+.level-header {
+  border: 1px solid var(--line); border-left: 4px solid var(--v2); border-radius: 10px;
+  padding: 20px 22px; background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  display: grid; gap: 10px;
+}
+.level-header.Beginner { border-left-color: var(--green); }
+.level-header.Intermediate { border-left-color: var(--v2); }
+.level-header.Advanced { border-left-color: var(--red); }
+.level-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.level-top h2 { margin: 0; font-size: 19px; letter-spacing: .14em; color: var(--white); text-transform: uppercase; }
+.lvl-badge {
+  padding: 3px 10px; border-radius: 4px; font-size: 11px; font-weight: 800; letter-spacing: .16em;
+  text-transform: uppercase; border: 1px solid currentColor;
+}
+.lvl-Beginner { color: var(--green); background: rgba(34,197,94,.1); }
+.lvl-Intermediate { color: var(--v3); background: rgba(168,85,247,.14); }
+.lvl-Advanced { color: var(--red); background: rgba(255,56,96,.12); }
+.level-intro { margin: 0; color: var(--muted); font-size: 13px; }
+.level-prog { display: flex; align-items: center; gap: 12px; font-size: 11px; color: var(--muted); }
+.level-prog .bar-track { flex: 1; height: 7px; }
+
+.lessons-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.lesson {
+  border: 1px solid var(--line); border-radius: 12px; padding: 20px;
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 86px;
+  transition: border-color .16s, box-shadow .16s;
+}
+.lesson:hover { border-color: rgba(168,85,247,.5); box-shadow: 0 0 24px rgba(139,92,246,.16); }
+.lesson.done { border-color: rgba(34,197,94,.45); }
+.lesson-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.lesson-id { font-size: 10px; letter-spacing: .18em; color: var(--v3); text-transform: uppercase; }
+.lesson-title { margin: 2px 0 0; font-size: 16px; font-weight: 800; color: var(--white); letter-spacing: .04em; }
+.lesson-cat { font-size: 10px; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; }
+.btn-done {
+  flex: none; padding: 5px 10px; border-radius: 5px; font-size: 10px; font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase; border: 1px solid var(--line);
+  background: transparent; color: var(--muted);
+}
+.btn-done:hover { border-color: var(--v3); color: var(--white); }
+.btn-done.checked { border-color: var(--green); background: rgba(34,197,94,.14); color: var(--green); }
+.lesson-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.btn-practice {
+  padding: 5px 10px; border-radius: 5px; font-size: 10px; font-weight: 800;
+  letter-spacing: .14em; text-transform: uppercase;
+  border: 1px solid var(--v2); background: rgba(139,92,246,.18); color: var(--white);
+}
+.btn-practice:hover { background: linear-gradient(135deg, var(--v1), var(--v2)); box-shadow: 0 0 14px rgba(168,85,247,.45); }
+
+/* ---------- sandbox drawer/modal ---------- */
+.sandbox-backdrop {
+  position: fixed; inset: 0; z-index: 40; background: rgba(2,2,6,.82); backdrop-filter: blur(6px);
+  display: none; place-items: center; padding: 20px;
+}
+.sandbox-backdrop.open { display: grid; }
+.sandbox-win {
+  width: min(980px, 100%); max-height: 90vh; display: flex; flex-direction: column;
+  border: 1px solid rgba(168,85,247,.55); border-radius: 14px; overflow: hidden;
+  background: #07070e; box-shadow: 0 24px 70px rgba(0,0,0,.85), 0 0 40px rgba(139,92,246,.28);
+}
+.sandbox-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 18px; border-bottom: 1px solid var(--line); background: var(--panel-2);
+}
+.sandbox-bar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.back-academy-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 6px;
+  border: 1px solid var(--v3); background: linear-gradient(135deg, var(--v1), var(--v2));
+  color: var(--white); font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+  box-shadow: 0 0 16px rgba(139,92,246,.45);
+  transition: filter .15s, transform .15s;
+}
+.back-academy-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.sandbox-title { font-size: 12px; font-weight: 800; letter-spacing: .2em; color: var(--white); text-transform: uppercase; }
+.sandbox-banner {
+  padding: 8px 18px; background: rgba(139,92,246,.14); border-bottom: 1px solid rgba(168,85,247,.35);
+  color: var(--v3); font-size: 12px; font-weight: 700; letter-spacing: .08em;
+}
+.challenge-bar {
+  padding: 12px 18px; border-bottom: 1px solid var(--line); background: #0b0b16;
+  display: grid; gap: 6px; font-size: 12px;
+}
+.challenge-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.challenge-status {
+  padding: 2px 9px; border-radius: 4px; font-size: 10px; font-weight: 800; letter-spacing: .16em;
+  border: 1px solid var(--v2); color: var(--v3); background: rgba(139,92,246,.14);
+}
+.challenge-status.passed { border-color: var(--green); color: var(--green); background: rgba(34,197,94,.14); }
+.challenge-hint { color: #ffd07a; font-size: 11px; }
+.term-out {
+  flex: 1; min-height: 300px; max-height: 46vh; overflow-y: auto; padding: 14px 18px;
+  background: #040409; font-size: 13px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+}
+.term-line { margin-bottom: 8px; }
+.term-cmd { color: var(--v3); font-weight: 700; }
+.term-res { color: var(--text); }
+.term-err { color: #ff8da1; }
+.term-ok { color: var(--green); font-weight: 700; }
+.term-form {
+  display: flex; align-items: center; gap: 10px; padding: 12px 18px;
+  border-top: 1px solid var(--line); background: #090913;
+}
+.term-prompt { color: var(--v3); font-weight: 700; white-space: nowrap; font-size: 13px; }
+.term-input {
+  flex: 1; background: transparent; border: 0; color: var(--white); font: inherit; font-size: 13px; outline: none;
+}
+.lesson-desc { margin: 0; font-size: 13px; color: var(--text); }
+.code-box { background: #06060c; border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px; font-size: 12px; overflow-x: auto; }
+.code-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.code-lbl { font-size: 10px; letter-spacing: .16em; color: var(--v3); text-transform: uppercase; }
+.btn-copy {
+  background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 4px;
+  padding: 2px 7px; font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+}
+.btn-copy:hover { border-color: var(--v3); color: var(--white); }
+.code-box code { color: var(--white); white-space: pre-wrap; word-break: break-all; }
+.use-box {
+  font-size: 12px; color: var(--muted); padding: 8px 10px; border-radius: 6px;
+  background: rgba(139,92,246,.07); border-left: 2px solid var(--v2);
+}
+.use-box b { color: var(--v3); letter-spacing: .1em; text-transform: uppercase; font-size: 10px; display: block; margin-bottom: 2px; }
+.ethics-box {
+  font-size: 11px; color: #ffd07a; padding: 7px 10px; border-radius: 6px;
+  background: rgba(255,176,32,.07); border-left: 2px solid var(--amber);
+}
+.ethics-box b { color: var(--amber); letter-spacing: .12em; text-transform: uppercase; font-size: 10px; margin-right: 6px; }
+
+.level-nav { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.nav-btn {
+  padding: 8px 16px; border-radius: 6px; border: 1px solid var(--line); background: rgba(139,92,246,.08);
+  color: var(--v3); font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+}
+.nav-btn:hover { border-color: var(--v2); color: var(--white); }
+.empty { padding: 40px 20px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 10px; }
+
+@media (max-width: 1120px) { .lessons-grid { grid-template-columns: 1fr; } }
+@media (max-width: 900px) {
+  .hero-box { grid-template-columns: 1fr; }
+  .shell { grid-template-columns: 1fr; }
+  .sidebar { position: static; max-height: none; }
+}
+@media (max-width: 560px) { .topbar, .course-hero, .shell { padding-left: 14px; padding-right: 14px; } }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand-group">
+    <a class="back-link" href="/">&larr; PORTAL</a>
+    <div class="brand">
+      <div class="brand-logo"><img src="/static/logo.png" alt="" onerror="this.style.display='none'"></div>
+      <div><b>CROWENOX</b> <span>// CYBERSECURITY ACADEMY</span></div>
+    </div>
+  </div>
+  <div class="sys">
+    <button id="open-sandbox" class="btn-practice" type="button">Open Sandbox</button>
+    <span id="top-progress" class="progress-pill">0 / 24 COMPLETED</span>
+    <span id="clock">--:--:-- UTC</span>
+  </div>
+</div>
+
+<section class="course-hero" aria-label="Course overview">
+  <div class="hero-box">
+    <div>
+      <span class="eyebrow">STRUCTURED CURRICULUM &middot; 3 TRACKS &middot; 24 MODULES</span>
+      <h1>CROWENOX <span>CYBERSECURITY ACADEMY</span></h1>
+      <p>
+        A formal, three-tier academic curriculum covering Linux security fundamentals, defensive network
+        reconnaissance, log forensics, host hardening, cryptography, and packet analysis. Track your progress
+        module by module as you master essential operational commands.
+      </p>
+    </div>
+    <div class="course-stats">
+      <div class="stat-head"><span>COURSE PROGRESS</span><b id="pct-label">0%</b></div>
+      <div class="bar-track"><div id="overall-bar" class="bar-fill"></div></div>
+      <div class="stat-meta">
+        <span id="done-count">0 of 24 lessons completed</span>
+        <button id="reset-progress" class="btn-reset" type="button">Reset</button>
+      </div>
+    </div>
+  </div>
+  <div class="ethics-global">
+    <b>ETHICAL CODE OF CONDUCT:</b> Every command and technique taught in CROWENOX Academy is strictly for defensive administration, authorized security assessments, and isolated lab education. Unauthorized scanning, interception, or tampering is illegal.
+  </div>
+</section>
+
+<div class="shell">
+  <aside class="sidebar" aria-label="Course navigation and filters">
+    <div class="side-title">Search Curriculum</div>
+    <input id="search" class="search" type="search" placeholder="Search lessons, commands, topics…" aria-label="Search course modules">
+
+    <div class="side-title">Filter by Level</div>
+    <div class="level-filters" role="group" aria-label="Filter by level">
+      <button class="filter-btn" type="button" data-level="All" aria-pressed="true">All</button>
+      <button class="filter-btn" type="button" data-level="Beginner" aria-pressed="false">Beginner</button>
+      <button class="filter-btn" type="button" data-level="Intermediate" aria-pressed="false">Intermediate</button>
+      <button class="filter-btn" type="button" data-level="Advanced" aria-pressed="false">Advanced</button>
+    </div>
+
+    <div class="side-title">Course Syllabus</div>
+    <nav id="syllabus" class="syllabus" aria-label="Syllabus outline"></nav>
+  </aside>
+
+  <main id="curriculum" class="curriculum" aria-label="Course lessons"></main>
+</div>
+
+<div id="sandbox-modal" class="sandbox-backdrop" role="dialog" aria-modal="true" aria-label="Interactive Terminal Sandbox">
+  <div class="sandbox-win">
+    <div class="sandbox-bar">
+      <div class="sandbox-bar-left">
+        <a id="sb-back-academy" class="back-academy-btn" href="/academy">&larr; Back to Academy</a>
+        <div class="sandbox-title">CROWENOX // INTERACTIVE LAB TERMINAL</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="sb-hint-btn" class="btn-reset" type="button">Show Hint</button>
+        <button id="sb-reset-btn" class="btn-reset" type="button">Reset Lab</button>
+        <button id="sb-close-btn" class="btn-reset" type="button">Close</button>
+      </div>
+    </div>
+    <div class="sandbox-banner">Simulated sandbox — no real commands are executed.</div>
+    <div id="challenge-bar" class="challenge-bar">
+      <div class="challenge-top">
+        <strong id="ch-title" style="color:var(--white)">Free Practice Mode</strong>
+        <span id="ch-status" class="challenge-status">SANDBOX READY</span>
+      </div>
+      <div id="ch-prompt" style="color:var(--muted)">Type 'help' to see all supported curriculum and shell commands.</div>
+      <div id="ch-hint" class="challenge-hint" hidden></div>
+    </div>
+    <div id="term-out" class="term-out" tabindex="0"></div>
+    <form id="term-form" class="term-form">
+      <span id="term-prompt" class="term-prompt">analyst@crowenox-lab:~$</span>
+      <input id="term-input" class="term-input" type="text" autocomplete="off" spellcheck="false" placeholder="Enter command (e.g. help, ls -la, grep -i 'failed' /var/log/auth.log)…">
+    </form>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const STORAGE_KEY = 'crowenox_academy_progress_v1';
+
+  const tick = () => { $('#clock').textContent = new Date().toISOString().slice(11, 19) + ' UTC'; };
+  tick(); setInterval(tick, 1000);
+
+  const LEVELS = [
+    {
+      id: 'Beginner',
+      title: 'Level 1 — Beginner',
+      subtitle: 'Linux Foundations, Permissions, Remote Access & Integrity',
+      intro: 'Build core operational fluency on Linux systems. This track introduces essential commands for searching logs, enforcing least-privilege permissions, inspecting processes, verifying cryptographic checksums, and validating basic network connectivity.'
+    },
+    {
+      id: 'Intermediate',
+      title: 'Level 2 — Intermediate',
+      subtitle: 'Reconnaissance, Socket Forensics, Log Parsing & Host Hardening',
+      intro: 'Advance into active security operations and defensive auditing. Learn how analysts map listening services, query systemd authentication logs, extract structured threat indicators, inspect DNS/HTTP security posture, and harden host firewalls.'
+    },
+    {
+      id: 'Advanced',
+      title: 'Level 3 — Advanced',
+      subtitle: 'Packet Capture, TLS Cryptography, Kernel Auditing & Incident Response',
+      intro: 'Master deep-system inspection and incident response workflows. This track covers live packet analysis, TLS cipher and certificate auditing, low-level netfilter rules, kernel syscall monitoring, static artifact triage, and encrypted evidence handling.'
+    }
+  ];
+
+  const LESSONS = [
+    /* ---------- BEGINNER (8) ---------- */
+    {
+      id: 'B-01', level: 'Beginner', category: 'Log Analysis', name: 'grep — Pattern & Log Search',
+      desc: 'Searches files or piped output line-by-line for strings and regular expressions. It is the fastest way to isolate authentication failures or error signatures in large text logs.',
+      syntax: 'grep [OPTIONS] PATTERN [FILE...]',
+      example: 'grep -in "failed password" /var/log/auth.log',
+      use: 'Rapidly locating SSH brute-force attempts, suspicious usernames, or specific attacker IPs during initial triage.'
+    },
+    {
+      id: 'B-02', level: 'Beginner', category: 'Linux Hardening', name: 'chmod — File Permissions & Least Privilege',
+      desc: 'Changes read, write, and execute permissions on files and directories. Proper permissions prevent unauthorized users or compromised services from reading secrets or modifying binaries.',
+      syntax: 'chmod [OPTIONS] MODE FILE...',
+      example: 'chmod 600 ~/.ssh/id_ed25519',
+      use: 'Locking down SSH private keys, configuration files, and credential stores so only the owner can access them.'
+    },
+    {
+      id: 'B-03', level: 'Beginner', category: 'Access Control', name: 'chown — File Ownership Management',
+      desc: 'Assigns user and group ownership to files and directories. Combining correct ownership with restrictive permissions enforces separation of duties between system daemons.',
+      syntax: 'chown [OPTIONS] OWNER[:GROUP] FILE...',
+      example: 'sudo chown root:adm /var/log/auth.log',
+      use: 'Ensuring security logs and service configs are owned by privileged or dedicated service accounts to prevent tampering.'
+    },
+    {
+      id: 'B-04', level: 'Beginner', category: 'Remote Security', name: 'ssh — Encrypted Remote Shell',
+      desc: 'Opens an encrypted terminal session or secure port tunnel over an untrusted network using public-key or password authentication.',
+      syntax: 'ssh [OPTIONS] [USER@]HOST',
+      example: 'ssh -i ~/.ssh/lab_key -p 2222 analyst@127.0.0.1',
+      use: 'Managing Linux servers securely with key-based authentication instead of plaintext protocols like Telnet.',
+      ethics: 'Connect only to hosts where you hold explicit authorization and valid credentials.'
+    },
+    {
+      id: 'B-05', level: 'Beginner', category: 'Process Triage', name: 'ps — Running Process Inspection',
+      desc: 'Displays a snapshot of active processes, including PID, owner, CPU usage, and full command-line arguments.',
+      syntax: 'ps aux | grep PROCESS_NAME',
+      example: 'ps -ef --forest',
+      use: 'Identifying unexpected background daemons, reverse shells, or processes executing from temporary directories like /tmp.'
+    },
+    {
+      id: 'B-06', level: 'Beginner', category: 'Filesystem Audit', name: 'find — Filesystem & SUID Discovery',
+      desc: 'Recursively searches directory trees by filename, modification time, owner, or special permission bits such as SUID/SGID.',
+      syntax: 'find PATH [EXPRESSION]',
+      example: 'find / -perm -4000 -type f 2>/dev/null',
+      use: 'Auditing systems for recently modified files after an intrusion or locating privileged SUID binaries during hardening.'
+    },
+    {
+      id: 'B-07', level: 'Beginner', category: 'Cryptography', name: 'sha256sum — File Integrity Verification',
+      desc: 'Computes and verifies SHA-256 cryptographic hashes of files. Even a single-bit change produces a completely different digest.',
+      syntax: 'sha256sum [OPTIONS] FILE...',
+      example: 'sha256sum -c checksums.sha256',
+      use: 'Verifying software downloads, detecting tampered binaries, and generating immutable hashes for forensic evidence.'
+    },
+    {
+      id: 'B-08', level: 'Beginner', category: 'Networking', name: 'ping & traceroute — Reachability & Path',
+      desc: 'Tests ICMP reachability and round-trip latency (ping) and maps the router hops packets traverse to a destination (traceroute).',
+      syntax: 'ping -c COUNT HOST  |  traceroute HOST',
+      example: 'ping -c 4 127.0.0.1',
+      use: 'Diagnosing network segmentation, verifying firewall ICMP policies, and tracing unexpected routing paths.'
+    },
+
+    /* ---------- INTERMEDIATE (8) ---------- */
+    {
+      id: 'I-01', level: 'Intermediate', category: 'Reconnaissance', name: 'nmap — Network & Port Auditing',
+      desc: 'Discovers hosts, open TCP/UDP ports, and running service versions across a target network.',
+      syntax: 'nmap [SCAN_TYPE] [OPTIONS] TARGET',
+      example: 'nmap -sV -p 22,80,443,8000 127.0.0.1',
+      use: 'Auditing attack surface to confirm only authorized services are exposed and identifying outdated software banners.',
+      ethics: 'Active port scanning against networks you do not own or lack written permission to test is unauthorized and may violate law.'
+    },
+    {
+      id: 'I-02', level: 'Intermediate', category: 'Networking', name: 'netstat — Socket & Routing Inspection',
+      desc: 'Displays active network connections, listening TCP/UDP ports, interface statistics, and kernel routing tables.',
+      syntax: 'netstat [OPTIONS]',
+      example: 'netstat -tulnp',
+      use: 'Checking which local processes are bound to network interfaces and spotting unauthorized listeners.'
+    },
+    {
+      id: 'I-03', level: 'Intermediate', category: 'Networking', name: 'ss — Modern Kernel Socket Statistics',
+      desc: 'Faster, modern replacement for netstat that queries Linux kernel netlink directly for TCP/UDP/UNIX socket state.',
+      syntax: 'ss [OPTIONS] [FILTER]',
+      example: 'ss -tulpn state listening',
+      use: 'Investigating active outbound connections, C2 beaconing candidates, or unexpected listening ports on production hosts.'
+    },
+    {
+      id: 'I-04', level: 'Intermediate', category: 'Log Analysis', name: 'journalctl — Systemd Log Forensics',
+      desc: 'Queries and filters structured logs stored by systemd-journald by unit, time range, priority, or boot session.',
+      syntax: 'journalctl [OPTIONS]',
+      example: 'journalctl -u ssh --since "2 hours ago" --no-pager',
+      use: 'Correlating SSH authentication events, sudo escalations, and service crashes during incident investigations.'
+    },
+    {
+      id: 'I-05', level: 'Intermediate', category: 'Log Analysis', name: 'awk — Structured Field Extraction',
+      desc: 'Processes column-delimited text streams to filter records, extract fields, and summarize event counts.',
+      syntax: 'awk \'PATTERN { ACTION }\' FILE',
+      example: 'grep "Failed password" /var/log/auth.log | awk \'{print $(NF-3)}\' | sort | uniq -c | sort -nr',
+      use: 'Quickly ranking top attacking source IP addresses directly from raw syslog files on the command line.'
+    },
+    {
+      id: 'I-06', level: 'Intermediate', category: 'Host Hardening', name: 'ufw — Uncomplicated Host Firewall',
+      desc: 'Provides a clean administrative interface for managing default-deny inbound firewall rules on Linux hosts.',
+      syntax: 'sudo ufw [allow|deny|limit] PORT[/PROTO]',
+      example: 'sudo ufw default deny incoming && sudo ufw limit 22/tcp && sudo ufw enable',
+      use: 'Enforcing a default-deny posture and rate-limiting SSH connections to blunt brute-force attacks.'
+    },
+    {
+      id: 'I-07', level: 'Intermediate', category: 'Reconnaissance', name: 'dig — DNS Enumeration & Verification',
+      desc: 'Queries DNS servers for A, AAAA, MX, TXT, NS, and SPF/DMARC records with full diagnostic timing.',
+      syntax: 'dig [@SERVER] DOMAIN [RECORD_TYPE]',
+      example: 'dig +short TXT example.com',
+      use: 'Auditing email security controls (SPF, DKIM, DMARC), verifying DNS resolution, and investigating suspicious domains.',
+      ethics: 'Perform DNS zone transfers or bulk enumeration only on domains within an authorized assessment scope.'
+    },
+    {
+      id: 'I-08', level: 'Intermediate', category: 'Web Security', name: 'curl — HTTP Header & Endpoint Auditing',
+      desc: 'Transfers data over HTTP/HTTPS and displays raw response headers, status codes, redirects, and TLS handshake details.',
+      syntax: 'curl [OPTIONS] URL',
+      example: 'curl -I -s http://127.0.0.1:8000/login',
+      use: 'Verifying security headers (CSP, X-Content-Type-Options, HSTS), cookie flags (HttpOnly, SameSite), and API auth controls.',
+      ethics: 'Do not use automated curl loops for credential stuffing, fuzzing, or load testing against unauthorized targets.'
+    },
+
+    /* ---------- ADVANCED (8) ---------- */
+    {
+      id: 'A-01', level: 'Advanced', category: 'Traffic Analysis', name: 'tcpdump — Live Packet Capture & BPF',
+      desc: 'Captures and filters raw network packets directly from an interface using Berkeley Packet Filter (BPF) expressions and writes PCAP files.',
+      syntax: 'sudo tcpdump [OPTIONS] [BPF_EXPRESSION]',
+      example: 'sudo tcpdump -i eth0 -nn tcp port 22 -c 50 -w ssh_capture.pcap',
+      use: 'Capturing malicious network flows, verifying encrypted vs plaintext traffic, and collecting PCAP evidence for deep analysis.',
+      ethics: 'Packet capture can intercept confidential user data and credentials. Capture traffic only on interfaces and networks you are explicitly authorized to monitor.'
+    },
+    {
+      id: 'A-02', level: 'Advanced', category: 'Cryptography', name: 'openssl — TLS & Certificate Diagnostics',
+      desc: 'Inspects X.509 certificate chains, tests supported TLS protocol versions and cipher suites, and performs cryptographic operations.',
+      syntax: 'openssl SUBCOMMAND [OPTIONS]',
+      example: 'openssl s_client -connect localhost:443 -servername localhost -brief',
+      use: 'Detecting expired certificates, weak TLS ciphers, or misconfigured trust chains before they expose production traffic.',
+      ethics: 'Audit TLS configurations only against servers you own or have permission to evaluate.'
+    },
+    {
+      id: 'A-03', level: 'Advanced', category: 'Network Hardening', name: 'iptables — Low-Level Packet Filtering',
+      desc: 'Configures Linux netfilter tables and chains directly for stateful firewalling, packet logging, and rate-limited drops.',
+      syntax: 'sudo iptables -A CHAIN [MATCH] -j TARGET',
+      example: 'sudo iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT',
+      use: 'Building fine-grained stateful firewall rules, blocking active attacker subnets, and logging dropped probes.'
+    },
+    {
+      id: 'A-04', level: 'Advanced', category: 'Incident Response', name: 'lsof — Open Files & Deleted Binaries',
+      desc: 'Lists every file descriptor, library, and network socket held open by running processes.',
+      syntax: 'sudo lsof [OPTIONS]',
+      example: 'sudo lsof +L1 && sudo lsof -iTCP -sTCP:LISTEN -nP',
+      use: 'Spotting fileless malware executing from deleted binaries (+L1) and mapping open sockets directly to process PIDs.'
+    },
+    {
+      id: 'A-05', level: 'Advanced', category: 'Kernel Auditing', name: 'auditctl — Linux Auditd Syscall Rules',
+      desc: 'Configures kernel-level audit rules to watch sensitive files, privilege escalations, and command executions.',
+      syntax: 'sudo auditctl -w PATH -p PERMS -k KEY_NAME',
+      example: 'sudo auditctl -w /etc/passwd -p wa -k identity_changes',
+      use: 'Detecting unauthorized account creation, shadow file reads, or persistence changes with tamper-resistant kernel logs.'
+    },
+    {
+      id: 'A-06', level: 'Advanced', category: 'Malware Triage', name: 'strings — Static Binary Artifact Extraction',
+      desc: 'Extracts printable ASCII/Unicode sequences from compiled binaries or memory dumps without executing them.',
+      syntax: 'strings [OPTIONS] FILE',
+      example: 'strings -n 8 suspicious.bin | grep -E "http|ssh|/etc/"',
+      use: 'Uncovering hardcoded URLs, IP addresses, file paths, or command templates during safe static triage.',
+      ethics: 'Handle suspected malware samples strictly inside isolated, air-gapped analysis sandboxes.'
+    },
+    {
+      id: 'A-07', level: 'Advanced', category: 'Kernel Hardening', name: 'sysctl — Runtime Kernel Security Tuning',
+      desc: 'Reads and modifies Linux kernel parameters at runtime to harden the TCP/IP stack and memory protections.',
+      syntax: 'sudo sysctl [-w] PARAMETER=VALUE',
+      example: 'sudo sysctl -w net.ipv4.tcp_syncookies=1 net.ipv4.conf.all.rp_filter=1',
+      use: 'Enabling SYN flood mitigation, reverse-path filtering, ASLR, and restricting unprivileged kernel pointer exposure.'
+    },
+    {
+      id: 'A-08', level: 'Advanced', category: 'Forensics & Crypto', name: 'tar & gpg — Encrypted Evidence Packaging',
+      desc: 'Archives forensic artifacts with preserved timestamps/permissions (tar) and encrypts them using OpenPGP (gpg).',
+      syntax: 'tar -czf ARCHIVE.tar.gz PATH && gpg --symmetric --cipher-algo AES256 ARCHIVE.tar.gz',
+      example: 'tar -czf incident_logs.tar.gz /var/log/auth.log && gpg -c --cipher-algo AES256 incident_logs.tar.gz',
+      use: 'Protecting collected log bundles and incident response evidence in transit and at rest to maintain chain of custody.'
+    }
+  ];
+
+  let activeLevel = 'All';
+  let completed = loadProgress();
+
+  function loadProgress() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      return new Set(Array.isArray(raw) ? raw : []);
+    } catch (_) {
+      return new Set();
+    }
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(completed)));
+    } catch (_) { /* ignore storage quota issues */ }
+  }
+
+  function updateStats() {
+    const total = LESSONS.length;
+    const done = LESSONS.filter((l) => completed.has(l.id)).length;
+    const pct = Math.round((done / total) * 100);
+    $('#top-progress').textContent = done + ' / ' + total + ' COMPLETED';
+    $('#pct-label').textContent = pct + '%';
+    $('#overall-bar').style.width = pct + '%';
+    $('#done-count').textContent = done + ' of ' + total + ' lessons completed';
+  }
+
+  function renderSyllabus() {
+    const nav = $('#syllabus');
+    nav.replaceChildren();
+    LEVELS.forEach((lvl) => {
+      const groupLessons = LESSONS.filter((l) => l.level === lvl.id);
+      const groupDone = groupLessons.filter((l) => completed.has(l.id)).length;
+
+      const grp = document.createElement('div');
+      grp.className = 'syl-group';
+
+      const head = document.createElement('a');
+      head.className = 'syl-head';
+      head.href = '#level-' + lvl.id.toLowerCase();
+      head.textContent = lvl.id + ' ';
+      const cnt = document.createElement('span');
+      cnt.textContent = groupDone + '/' + groupLessons.length;
+      head.appendChild(cnt);
+      head.addEventListener('click', () => {
+        if (activeLevel !== 'All' && activeLevel !== lvl.id) {
+          setLevel('All');
+        }
+      });
+
+      const links = document.createElement('div');
+      links.className = 'syl-links';
+      groupLessons.forEach((lesson) => {
+        const a = document.createElement('a');
+        a.className = 'syl-link';
+        a.href = '#lesson-' + lesson.id;
+        const label = document.createElement('span');
+        label.textContent = lesson.id + ' · ' + lesson.name.split(' — ')[0];
+        a.appendChild(label);
+        if (completed.has(lesson.id)) {
+          const chk = document.createElement('span');
+          chk.className = 'chk';
+          chk.textContent = '✔';
+          a.appendChild(chk);
+        }
+        a.addEventListener('click', () => {
+          if (activeLevel !== 'All' && activeLevel !== lesson.level) {
+            setLevel('All');
+          }
+        });
+        links.appendChild(a);
+      });
+
+      grp.append(head, links);
+      nav.appendChild(grp);
+    });
+  }
+
+  function renderCurriculum() {
+    const q = $('#search').value.trim().toLowerCase();
+    const container = $('#curriculum');
+    container.replaceChildren();
+    let totalShown = 0;
+
+    LEVELS.forEach((lvl, idx) => {
+      if (activeLevel !== 'All' && activeLevel !== lvl.id) return;
+      const lvlLessons = LESSONS.filter((l) => l.level === lvl.id);
+      const filtered = lvlLessons.filter((l) => {
+        if (!q) return true;
+        const hay = [l.id, l.level, l.category, l.name, l.desc, l.syntax, l.example, l.use, l.ethics || ''].join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+      if (filtered.length === 0) return;
+      totalShown += filtered.length;
+
+      const lvlDone = lvlLessons.filter((l) => completed.has(l.id)).length;
+      const lvlPct = Math.round((lvlDone / lvlLessons.length) * 100);
+
+      const sec = document.createElement('section');
+      sec.className = 'level-section';
+      sec.id = 'level-' + lvl.id.toLowerCase();
+
+      const header = document.createElement('div');
+      header.className = 'level-header ' + lvl.id;
+      const top = document.createElement('div');
+      top.className = 'level-top';
+      const h2 = document.createElement('h2');
+      h2.textContent = lvl.title + ' — ' + lvl.subtitle;
+      const badge = document.createElement('span');
+      badge.className = 'lvl-badge lvl-' + lvl.id;
+      badge.textContent = lvl.id;
+      top.append(h2, badge);
+
+      const intro = document.createElement('p');
+      intro.className = 'level-intro';
+      intro.textContent = lvl.intro;
+
+      const prog = document.createElement('div');
+      prog.className = 'level-prog';
+      const progLbl = document.createElement('span');
+      progLbl.textContent = lvlDone + ' / ' + lvlLessons.length + ' COMPLETED (' + lvlPct + '%)';
+      const track = document.createElement('div');
+      track.className = 'bar-track';
+      const fill = document.createElement('div');
+      fill.className = 'bar-fill';
+      fill.style.width = lvlPct + '%';
+      track.appendChild(fill);
+      prog.append(progLbl, track);
+
+      header.append(top, intro, prog);
+
+      const grid = document.createElement('div');
+      grid.className = 'lessons-grid';
+
+      filtered.forEach((l) => {
+        const isDone = completed.has(l.id);
+        const card = document.createElement('article');
+        card.className = 'lesson' + (isDone ? ' done' : '');
+        card.id = 'lesson-' + l.id;
+
+        const head = document.createElement('div');
+        head.className = 'lesson-head';
+        const titleWrap = document.createElement('div');
+        const idLine = document.createElement('div');
+        idLine.className = 'lesson-id';
+        idLine.textContent = l.id + ' // ' + l.category;
+        const h3 = document.createElement('h3');
+        h3.className = 'lesson-title';
+        h3.textContent = l.name;
+        titleWrap.append(idLine, h3);
+
+        const actWrap = document.createElement('div');
+        actWrap.className = 'lesson-actions';
+
+        const pracBtn = document.createElement('button');
+        pracBtn.type = 'button';
+        pracBtn.className = 'btn-practice';
+        pracBtn.textContent = 'Practice';
+        pracBtn.addEventListener('click', () => openSandbox(l.id));
+
+        const doneBtn = document.createElement('button');
+        doneBtn.type = 'button';
+        doneBtn.className = 'btn-done' + (isDone ? ' checked' : '');
+        doneBtn.textContent = isDone ? '✔ Completed' : 'Mark Complete';
+        doneBtn.addEventListener('click', () => {
+          if (completed.has(l.id)) completed.delete(l.id);
+          else completed.add(l.id);
+          saveProgress();
+          refresh();
+        });
+        actWrap.append(pracBtn, doneBtn);
+        head.append(titleWrap, actWrap);
+
+        const desc = document.createElement('p');
+        desc.className = 'lesson-desc';
+        desc.textContent = l.desc;
+
+        const syn = document.createElement('div');
+        syn.className = 'code-box';
+        const synTop = document.createElement('div'); synTop.className = 'code-top';
+        const synLbl = document.createElement('span'); synLbl.className = 'code-lbl'; synLbl.textContent = 'Syntax';
+        synTop.appendChild(synLbl);
+        const synCode = document.createElement('code'); synCode.textContent = l.syntax;
+        syn.append(synTop, synCode);
+
+        const ex = document.createElement('div');
+        ex.className = 'code-box';
+        const exTop = document.createElement('div'); exTop.className = 'code-top';
+        const exLbl = document.createElement('span'); exLbl.className = 'code-lbl'; exLbl.textContent = 'Example';
+        const copyBtn = document.createElement('button'); copyBtn.type = 'button'; copyBtn.className = 'btn-copy'; copyBtn.textContent = 'Copy';
+        copyBtn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(l.example);
+            copyBtn.textContent = 'Copied';
+          } catch (_) { copyBtn.textContent = 'Failed'; }
+          setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1100);
+        });
+        exTop.append(exLbl, copyBtn);
+        const exCode = document.createElement('code'); exCode.textContent = l.example;
+        ex.append(exTop, exCode);
+
+        const use = document.createElement('div');
+        use.className = 'use-box';
+        const useB = document.createElement('b'); useB.textContent = 'Cybersecurity Use';
+        const useTxt = document.createTextNode(l.use);
+        use.append(useB, useTxt);
+
+        card.append(head, desc, syn, ex, use);
+
+        if (l.ethics) {
+          const eth = document.createElement('div');
+          eth.className = 'ethics-box';
+          const ethB = document.createElement('b'); ethB.textContent = 'Ethical Warning:';
+          eth.append(ethB, document.createTextNode(l.ethics));
+          card.appendChild(eth);
+        }
+
+        grid.appendChild(card);
+      });
+
+      const navRow = document.createElement('div');
+      navRow.className = 'level-nav';
+      if (idx > 0) {
+        const prevLvl = LEVELS[idx - 1];
+        const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.className = 'nav-btn';
+        prevBtn.textContent = '← Previous: ' + prevLvl.id;
+        prevBtn.addEventListener('click', () => { setLevel(prevLvl.id); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+        navRow.appendChild(prevBtn);
+      } else {
+        navRow.appendChild(document.createElement('span'));
+      }
+      if (idx < LEVELS.length - 1) {
+        const nextLvl = LEVELS[idx + 1];
+        const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.className = 'nav-btn';
+        nextBtn.textContent = 'Next: ' + nextLvl.id + ' →';
+        nextBtn.addEventListener('click', () => { setLevel(nextLvl.id); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+        navRow.appendChild(nextBtn);
+      }
+
+      sec.append(header, grid, navRow);
+      container.appendChild(sec);
+    });
+
+    if (totalShown === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = 'No lessons match your current search or level filter.';
+      container.appendChild(empty);
+    }
+  }
+
+  function setLevel(level) {
+    activeLevel = level;
+    document.querySelectorAll('.filter-btn').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.level === activeLevel));
+    });
+    renderCurriculum();
+  }
+
+  function refresh() {
+    updateStats();
+    renderSyllabus();
+    renderCurriculum();
+  }
+
+  document.querySelectorAll('.filter-btn').forEach((btn) => {
+    btn.addEventListener('click', () => setLevel(btn.dataset.level));
+  });
+  $('#search').addEventListener('input', renderCurriculum);
+  $('#reset-progress').addEventListener('click', () => {
+    completed.clear();
+    saveProgress();
+    refresh();
+  });
+
+  /* ---------- Interactive Simulated Sandbox ---------- */
+  let challengesMap = {};
+  let activeChallengeId = null;
+  let cmdHistory = [];
+  let histIdx = -1;
+  let currentCwd = '/home/analyst';
+
+  fetch('/api/academy/challenges')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => { if (d && d.challenges) challengesMap = d.challenges; })
+    .catch(() => {});
+
+  function shortCwd(path) {
+    return path === '/home/analyst' ? '~' : path.startsWith('/home/analyst/') ? '~' + path.slice('/home/analyst'.length) : path;
+  }
+
+  function updatePrompt() {
+    $('#term-prompt').textContent = 'analyst@crowenox-lab:' + shortCwd(currentCwd) + '$';
+  }
+
+  function appendTerm(cls, text) {
+    if (!text) return;
+    const div = document.createElement('div');
+    div.className = 'term-line ' + cls;
+    div.textContent = text;
+    $('#term-out').appendChild(div);
+    $('#term-out').scrollTop = $('#term-out').scrollHeight;
+  }
+
+  function openSandbox(lessonId) {
+    activeChallengeId = lessonId || null;
+    const ch = lessonId && challengesMap[lessonId];
+    $('#ch-hint').hidden = true;
+    if (ch) {
+      $('#ch-title').textContent = ch.lesson_id + ' — ' + ch.title;
+      $('#ch-prompt').textContent = ch.prompt;
+      $('#ch-hint').textContent = 'Hint: ' + ch.hint;
+      const done = completed.has(lessonId);
+      $('#ch-status').textContent = done ? '✔ COMPLETED' : 'CHALLENGE ACTIVE';
+      $('#ch-status').className = 'challenge-status' + (done ? ' passed' : '');
+    } else {
+      $('#ch-title').textContent = 'Free Practice Sandbox';
+      $('#ch-prompt').textContent = 'Explore the simulated Linux lab freely. Type "help" for available commands.';
+      $('#ch-hint').textContent = 'Hint: Try ls -la, cat /var/log/auth.log, nmap 127.0.0.1, or tcpdump tcp port 22.';
+      $('#ch-status').textContent = 'FREE MODE';
+      $('#ch-status').className = 'challenge-status';
+    }
+    $('#sandbox-modal').classList.add('open');
+    updatePrompt();
+    if ($('#term-out').childElementCount === 0) {
+      appendTerm('term-res', 'Welcome to CROWENOX Simulated Lab. Type "help" to list supported commands.');
+    }
+    $('#term-input').focus();
+  }
+
+  function closeSandbox() {
+    $('#sandbox-modal').classList.remove('open');
+  }
+
+  $('#open-sandbox').addEventListener('click', () => openSandbox(null));
+  $('#sb-back-academy').addEventListener('click', (e) => {
+    e.preventDefault();
+    closeSandbox();
+    if (window.location.pathname !== '/academy') {
+      window.location.href = '/academy';
+    }
+  });
+  $('#sb-close-btn').addEventListener('click', closeSandbox);
+  $('#sb-hint-btn').addEventListener('click', () => { $('#ch-hint').hidden = !$('#ch-hint').hidden; });
+  $('#sb-reset-btn').addEventListener('click', async () => {
+    const res = await fetch('/api/academy/sandbox/reset', { method: 'POST' });
+    if (res.ok) {
+      const body = await res.json();
+      currentCwd = body.cwd || '/home/analyst';
+      updatePrompt();
+      $('#term-out').replaceChildren();
+      appendTerm('term-res', 'Lab filesystem reset to initial state.');
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && $('#sandbox-modal').classList.contains('open')) closeSandbox();
+  });
+
+  $('#term-input').addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowUp' && cmdHistory.length > 0) {
+      e.preventDefault();
+      histIdx = Math.max(0, histIdx === -1 ? cmdHistory.length - 1 : histIdx - 1);
+      $('#term-input').value = cmdHistory[histIdx];
+    } else if (e.key === 'ArrowDown' && cmdHistory.length > 0) {
+      e.preventDefault();
+      if (histIdx === -1) return;
+      histIdx++;
+      if (histIdx >= cmdHistory.length) { histIdx = -1; $('#term-input').value = ''; }
+      else { $('#term-input').value = cmdHistory[histIdx]; }
+    }
+  });
+
+  $('#term-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = $('#term-input');
+    const command = input.value.trim();
+    if (!command) return;
+    cmdHistory.push(command);
+    histIdx = -1;
+    input.value = '';
+
+    appendTerm('term-cmd', $('#term-prompt').textContent + ' ' + command);
+    try {
+      const res = await fetch('/api/academy/sandbox/exec', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command, lesson_id: activeChallengeId }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body) {
+        appendTerm('term-err', 'Sandbox error (HTTP ' + res.status + ')');
+        return;
+      }
+      if (body.clear) {
+        $('#term-out').replaceChildren();
+      } else if (body.output) {
+        appendTerm(body.exit_code === 0 ? 'term-res' : 'term-err', body.output);
+      }
+      if (body.cwd) {
+        currentCwd = body.cwd;
+        updatePrompt();
+      }
+      if (body.challenge_passed && activeChallengeId) {
+        completed.add(activeChallengeId);
+        saveProgress();
+        refresh();
+        $('#ch-status').textContent = '✔ COMPLETED';
+        $('#ch-status').className = 'challenge-status passed';
+        appendTerm('term-ok', '✔ ' + (body.challenge_message || 'Challenge passed!'));
+      }
+    } catch (_) {
+      appendTerm('term-err', 'Connection error communicating with sandbox.');
+    }
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>

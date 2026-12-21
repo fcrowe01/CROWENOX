@@ -4,3 +4,6 @@ __pycache__/
 .hypothesis/
 *.egg-info/
 *.zip
+crowenox.db
+*.db
+auth.log

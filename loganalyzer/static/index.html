@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CROWENOX // LOGANALYZER SOC Console</title>
+<link rel="icon" type="image/png" href="/static/logo.png">
 <meta name="color-scheme" content="dark">
 <style>
 :root {
@@ -232,7 +233,11 @@ td.num { font-variant-numeric: tabular-nums; }
     <section class="panel" aria-label="Alerts">
       <header>
         <h2>Alerts <span id="alert-count" class="muted"></span></h2>
-        <div class="tools"><input id="filter" type="search" placeholder="filter by IP or user" aria-label="Filter alerts"></div>
+        <div class="tools">
+          <input id="filter" type="search" placeholder="filter by IP or user" aria-label="Filter alerts">
+          <button id="export-json" class="btn alt small" type="button" disabled>Export JSON</button>
+          <button id="export-pdf" class="btn alt small" type="button" disabled>Save PDF</button>
+        </div>
       </header>
       <div class="table-wrap">
         <table>
@@ -278,6 +283,7 @@ td.num { font-variant-numeric: tabular-nums; }
     status: $('#status'), statusText: $('#status-text'),
     m: { parsed: $('#m-parsed'), alerts: $('#m-alerts'), ips: $('#m-ips'), high: $('#m-high') },
     tbody: $('#alerts-body'), filter: $('#filter'), alertCount: $('#alert-count'),
+    exportJson: $('#export-json'), exportPdf: $('#export-pdf'),
     rawBody: $('#raw-body'), rawNote: $('#raw-note'), modeFull: $('#mode-full'), modeEv: $('#mode-ev'), copy: $('#copy'),
     stats: $('#stats'),
     cfg: { year: $('#cfg-year'), threshold: $('#cfg-threshold'), window: $('#cfg-window'), cooldown: $('#cfg-cooldown') },
@@ -388,6 +394,8 @@ td.num { font-variant-numeric: tabular-nums; }
 
   function render() {
     const r = state.result;
+    els.exportJson.disabled = !r;
+    els.exportPdf.disabled = !r;
     setMetrics(r.metrics);
     renderAlerts();
     renderRaw();
@@ -476,6 +484,16 @@ td.num { font-variant-numeric: tabular-nums; }
   }
 
   els.filter.addEventListener('input', renderAlerts);
+  els.exportJson.addEventListener('click', () => {
+    if (!state.result) return;
+    const blob = new Blob([JSON.stringify(state.result, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'crowenox-log-report.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  els.exportPdf.addEventListener('click', () => { if (state.result) window.print(); });
   els.modeFull.addEventListener('click', () => { state.mode = 'full'; renderRaw(); });
   els.modeEv.addEventListener('click', () => { if (state.selected !== null) { state.mode = 'evidence'; renderRaw(); } });
   els.copy.addEventListener('click', async () => {

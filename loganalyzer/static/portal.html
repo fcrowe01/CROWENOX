@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CROWENOX // Cyber Security Portal</title>
+<link rel="icon" type="image/png" href="/static/logo.png">
 <meta name="color-scheme" content="dark">
 <style>
 :root {
@@ -118,6 +119,26 @@ a { color: inherit; text-decoration: none; }
   font-size: 12px;
   letter-spacing: 0.14em;
   color: var(--muted);
+}
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid rgba(168, 85, 247, 0.45);
+  background: rgba(139, 92, 246, 0.14);
+  color: var(--white);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  transition: background 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+.nav-link:hover {
+  background: linear-gradient(135deg, var(--v1), var(--v2));
+  box-shadow: 0 0 18px rgba(168, 85, 247, 0.5);
+  transform: translateY(-1px);
 }
 .status-pill {
   display: inline-flex;
@@ -639,11 +660,12 @@ footer {
     </div>
   </a>
   <div class="sys">
+    <a class="nav-link" href="/academy">ACADEMY</a>
     <span class="status-pill"><span class="dot" aria-hidden="true"></span>ONLINE</span>
     <span id="clock" aria-label="UTC time">--:--:-- UTC</span>
     <div id="user-bar" class="user-bar" hidden>
-      <span id="user-name" class="user-name"></span>
-      <span id="admin-badge" class="admin-badge" hidden>ADMIN</span>
+      <a id="profile-link" class="user-name" href="/profile" title="View profile"></a>
+      <a id="admin-link" class="admin-badge" href="/admin" hidden>ADMIN</a>
       <button id="logout-btn" class="btn-logout" type="button">Logout</button>
     </div>
   </div>
@@ -802,9 +824,9 @@ footer {
     .then((r) => (r.ok ? r.json() : null))
     .then((u) => {
       if (!u) return;
-      document.getElementById('user-name').textContent = u.username;
+      document.getElementById('profile-link').textContent = u.username;
       if (u.role === 'admin') {
-        document.getElementById('admin-badge').hidden = false;
+        document.getElementById('admin-link').hidden = false;
       }
       document.getElementById('user-bar').hidden = false;
     })
