@@ -15,7 +15,7 @@ SESSION_COOKIE_NAME = "crowenox_session"
 SESSION_TTL_SECONDS = 24 * 60 * 60  # 24 hours
 
 DEFAULT_ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "CROWE")
-DEFAULT_ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "@crowe.3525")
+DEFAULT_ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
 
 RATE_LIMIT_MAX_ATTEMPTS = 5
 RATE_LIMIT_WINDOW_SECONDS = 60.0
@@ -48,6 +48,10 @@ def verify_password(password: str, password_hash: str) -> bool:
 
 
 def init_db(db_path: Path | None = None) -> None:
+    admin_password = os.getenv("ADMIN_PASSWORD")
+    if not admin_password or not admin_password.strip():
+        raise RuntimeError("ADMIN_PASSWORD environment variable is required")
+
     with _connect(db_path) as conn:
         conn.executescript(
             """
@@ -75,7 +79,7 @@ def init_db(db_path: Path | None = None) -> None:
                 (
                     DEFAULT_ADMIN_USERNAME,
                     None,
-                    hash_password(DEFAULT_ADMIN_PASSWORD),
+                    hash_password(admin_password),
                     "admin",
                     _utc_now().isoformat(),
                 ),

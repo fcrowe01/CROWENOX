@@ -1,3 +1,4 @@
+import os
 import re
 
 import pytest
@@ -54,7 +55,7 @@ def test_protected_apis_return_401_without_session(auth_client):
 def test_admin_crowe_login_and_me(auth_client):
     r = auth_client.post(
         "/login",
-        json={"username": "CROWE", "password": "@crowe.3525"},
+        json={"username": "CROWE", "password": os.environ["ADMIN_PASSWORD"]},
         follow_redirects=False,
     )
     assert r.status_code == 303
@@ -74,7 +75,7 @@ def test_production_cookie_sets_secure_flag(auth_client, monkeypatch):
     monkeypatch.setenv("ENV", "production")
     r = auth_client.post(
         "/login",
-        json={"username": "CROWE", "password": "@crowe.3525"},
+        json={"username": "CROWE", "password": os.environ["ADMIN_PASSWORD"]},
         follow_redirects=False,
     )
     assert r.status_code == 303
@@ -133,5 +134,12 @@ def test_login_rate_limiting_after_five_failures(auth_client):
         r = auth_client.post("/login", json={"username": "CROWE", "password": "wrong-password"})
         assert r.status_code == 401
 
-    blocked = auth_client.post("/login", json={"username": "CROWE", "password": "@crowe.3525"})
+    blocked = auth_client.post("/login", json={"username": "CROWE", "password": os.environ["ADMIN_PASSWORD"]})
     assert blocked.status_code == 429
+
+
+def test_init_db_fails_when_admin_password_missing(tmp_path, monkeypatch):
+    monkeypatch.delenv("ADMIN_PASSWORD", raising=False)
+    monkeypatch.setattr(auth, "DEFAULT_ADMIN_PASSWORD", None)
+    with pytest.raises(RuntimeError, match="ADMIN_PASSWORD"):
+        auth.init_db(tmp_path / "no_admin_pw.db")

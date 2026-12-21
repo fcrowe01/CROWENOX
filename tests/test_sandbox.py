@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 pytest.importorskip("fastapi")
@@ -128,7 +130,7 @@ def test_sandbox_api_endpoints_and_academy_ui(tmp_path, monkeypatch):
     assert anon.post("/api/academy/sandbox/reset").status_code == 401
 
     client = TestClient(web.app)
-    assert client.post("/login", json={"username": "CROWE", "password": "@crowe.3525"}, follow_redirects=False).status_code == 303
+    assert client.post("/login", json={"username": "CROWE", "password": os.environ["ADMIN_PASSWORD"]}, follow_redirects=False).status_code == 303
 
     html = client.get("/academy").text
     assert "Simulated sandbox — no real commands are executed." in html
@@ -154,7 +156,7 @@ def test_sandbox_includes_back_to_academy_link(tmp_path, monkeypatch):
     auth.init_db(db_file)
 
     client = TestClient(web.app)
-    assert client.post("/login", json={"username": "CROWE", "password": "@crowe.3525"}, follow_redirects=False).status_code == 303
+    assert client.post("/login", json={"username": "CROWE", "password": os.environ["ADMIN_PASSWORD"]}, follow_redirects=False).status_code == 303
 
     html = client.get("/academy").text
     assert 'id="sb-back-academy"' in html

@@ -22,8 +22,8 @@ Dedicated, standalone three-level cybersecurity course accessible from the porta
 
 - **Database**: SQLite (`crowenox.db`) storing `users` (bcrypt-hashed passwords) and `sessions` (32-byte random tokens, 24-hour expiration, `HttpOnly` + `SameSite=Lax` cookies, `Secure` when `ENV=production`).
 - **Default Admin Account** (created automatically on startup if missing):
-  - Username: `CROWE`
-  - Password: `@crowe.3525` (override via `ADMIN_PASSWORD` before first startup)
+  - Username: `CROWE` (configurable via `ADMIN_USERNAME`)
+  - Password: **Required** via the `ADMIN_PASSWORD` environment variable (the application refuses to start if `ADMIN_PASSWORD` is missing or empty)
   - Role: `admin`
 - **Registration (`/register`)**: Regular user accounts (`role='user'`) require lowercase usernames; passwords may include uppercase letters and symbols.
 - **Rate Limiting**: 5 failed login attempts per IP within 60 seconds returns HTTP 429.

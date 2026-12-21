@@ -462,7 +462,7 @@ def admin_page(request: Request) -> Response:
     if user is None:
         return RedirectResponse(url="/login", status_code=303)
     if user["role"] != "admin":
-        return RedirectResponse(url="/", status_code=303)
+        raise HTTPException(403, "Administrator privileges required")
     return _html_page("admin.html")
 
 

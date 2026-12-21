@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 pytest.importorskip("fastapi")
@@ -30,7 +32,7 @@ def _login_client(username: str, password: str) -> TestClient:
 
 
 def test_admin_panel_access_control_and_user_management(isolated_db):
-    admin = _login_client("CROWE", "@crowe.3525")
+    admin = _login_client("CROWE", os.environ["ADMIN_PASSWORD"])
 
     assert admin.get("/admin").status_code == 200
     reg = admin.post("/register", json={"username": "analyst", "password": "Password123!"})
@@ -39,8 +41,7 @@ def test_admin_panel_access_control_and_user_management(isolated_db):
 
     # Regular user cannot access /admin or /api/admin/*
     regular = _login_client("analyst", "Password123!")
-    assert regular.get("/admin", follow_redirects=False).status_code == 303
-    assert regular.get("/admin", follow_redirects=False).headers["location"] == "/"
+    assert regular.get("/admin", follow_redirects=False).status_code == 403
     assert regular.get("/api/admin/users").status_code == 403
     assert regular.delete(f"/api/admin/users/{user_id}").status_code == 403
     assert regular.patch(f"/api/admin/users/{user_id}/role").status_code == 403
@@ -98,7 +99,7 @@ def test_command_academy_loads_and_shows_levels(isolated_db):
     anon = TestClient(web.app)
     assert anon.get("/tools/academy", follow_redirects=False).status_code == 303
 
-    admin = _login_client("CROWE", "@crowe.3525")
+    admin = _login_client("CROWE", os.environ["ADMIN_PASSWORD"])
     r = admin.get("/tools/academy")
     assert r.status_code == 200
     html = r.text
@@ -109,7 +110,7 @@ def test_command_academy_loads_and_shows_levels(isolated_db):
 
 
 def test_custom_404_and_favicons_and_export_buttons(isolated_db):
-    admin = _login_client("CROWE", "@crowe.3525")
+    admin = _login_client("CROWE", os.environ["ADMIN_PASSWORD"])
 
     not_found = admin.get("/this-route-does-not-exist", headers={"accept": "text/html"})
     assert not_found.status_code == 404
@@ -134,7 +135,7 @@ def test_dedicated_academy_course_page_and_portal_nav(isolated_db):
     assert r_anon.status_code == 303
     assert r_anon.headers["location"] == "/login"
 
-    admin = _login_client("CROWE", "@crowe.3525")
+    admin = _login_client("CROWE", os.environ["ADMIN_PASSWORD"])
 
     # Portal header has ACADEMY link to /academy and Command Academy is no longer a tool card
     portal_html = admin.get("/").text
@@ -156,3 +157,29 @@ def test_dedicated_academy_course_page_and_portal_nav(isolated_db):
     assert "Cybersecurity Use" in html
     assert "Ethical Warning" in html
     assert 'rel="icon"' in html and "/static/logo.png" in html
+
+
+def test_admin_panel_role_hardening(isolated_db):
+    # (3) Unauthenticated user is redirected to /login for /admin and gets 401 on admin APIs
+    anon = TestClient(web.app)
+    r_anon = anon.get("/admin", follow_redirects=False)
+    assert r_anon.status_code == 303
+    assert r_anon.headers["location"] == "/login"
+    assert anon.get("/api/admin/users").status_code == 401
+    assert anon.delete("/api/admin/users/1").status_code == 401
+    assert anon.patch("/api/admin/users/1/role").status_code == 401
+
+    # (1) Admin user gets 200
+    admin = _login_client("CROWE", os.environ["ADMIN_PASSWORD"])
+    assert admin.get("/admin").status_code == 200
+    assert admin.get("/api/admin/users").status_code == 200
+
+    # (2) Regular user gets 403 on /admin and all admin action endpoints
+    reg = anon.post("/register", json={"username": "regularuser", "password": "Password123!"})
+    assert reg.status_code == 201
+    uid = reg.json()["id"]
+    regular = _login_client("regularuser", "Password123!")
+    assert regular.get("/admin", follow_redirects=False).status_code == 403
+    assert regular.get("/api/admin/users").status_code == 403
+    assert regular.delete(f"/api/admin/users/{uid}").status_code == 403
+    assert regular.patch(f"/api/admin/users/{uid}/role").status_code == 403
