@@ -7,7 +7,7 @@ COPY pyproject.toml README.md ./
 COPY loganalyzer ./loganalyzer
 RUN pip install --no-cache-dir ".[web]" && useradd --system --no-create-home app
 
-RUN chown -R app:app /apps
+RUN chown -R app:app /app
 
 USER app
 EXPOSE 8000
